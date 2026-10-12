@@ -1,0 +1,15 @@
+---
+description: Architecture and coding rules for Origin AI TanStack Start application
+globs: "src/**/*.{ts,tsx}"
+alwaysApply: true
+---
+
+# Origin AI Architecture Rules
+
+- **Brand Name**: Brand name must only be imported from `src/lib/brand.ts` to support white-label swapping.
+- **Server Functions**: All database mutations and AI Gateway requests must run inside `createServerFn` handlers. Keep API keys strictly server-side.
+- **Security & Authorization**:
+  - Authenticate scans using `user_id` for logged-in accounts or SHA-256 guest token hashes for anonymous users.
+  - Never expose raw Supabase service role keys to client bundles.
+  - Quotas are enforced server-side by counting scans per `ip_hash` or `user_id`.
+- **Styling**: Use Tailwind CSS with classes defined in `src/styles.css`. Maintain mobile-first responsive layouts.
