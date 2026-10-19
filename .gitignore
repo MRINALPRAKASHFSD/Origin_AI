@@ -18,12 +18,13 @@ dist-ssr
 
 # Environment variables
 .env
-.env*.local
+.env.*
 !.env.example
 
 # Wrangler / Cloudflare
 .wrangler/
 .dev.vars
+supabase/.temp/
 
 # Testing & Coverage
 coverage/
