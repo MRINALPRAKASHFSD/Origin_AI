@@ -139,7 +139,7 @@ BEGIN
     RAISE EXCEPTION 'Daily guest file upload quota exceeded';
   END IF;
 
-  IF daily_bytes + p_file_size > CASE WHEN p_user_id IS NULL THEN 524288000 ELSE 2147483648 END THEN
+  IF daily_bytes + p_file_size > (CASE WHEN p_user_id IS NULL THEN 524288000 ELSE 2147483648 END) THEN
     RAISE EXCEPTION 'Daily file upload bytes quota exceeded';
   END IF;
 
