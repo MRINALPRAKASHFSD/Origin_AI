@@ -26,8 +26,9 @@ export async function optionalUserId(): Promise<string | null> {
   if (!auth?.startsWith("Bearer ")) return null;
   const token = auth.slice(7);
   if (token.split(".").length !== 3) return null;
-  const url = process.env["SUPABASE_URL"]!;
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) return null;
   const client = createClient<Database>(url, key, {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
     global: {
