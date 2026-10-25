@@ -86,6 +86,10 @@ export async function claimQuota(
     p_now: now,
   });
   if (error) {
+    console.error("Could not claim scan quota reservation", {
+      code: error.code ?? "unknown",
+      message: error.message,
+    });
     if (error.message.includes("Per-minute quota exceeded"))
       throw new Error("Too many analyses in a short time. Please wait a minute.");
     if (error.message.includes("Daily guest quota exceeded"))
@@ -96,7 +100,10 @@ export async function claimQuota(
       throw new Error(`Daily limit of ${LIMITS.userPerDay} analyses reached.`);
     throw new Error("Usage limits are temporarily unavailable. Please try again.");
   }
-  if (!data) throw new Error("Usage limits are temporarily unavailable. Please try again.");
+  if (!data) {
+    console.error("claim_scan_quota returned empty data");
+    throw new Error("Usage limits are temporarily unavailable. Please try again.");
+  }
   return data;
 }
 
