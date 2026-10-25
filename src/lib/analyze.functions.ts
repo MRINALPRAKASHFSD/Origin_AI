@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { validateText, type AnalysisResult } from "./analysis";
-import { AnalysisProviderError, callAnalysisProvider } from "./ai-gateway";
+import { AnalysisProviderError, alignSegmentsToInput, callAnalysisProvider } from "./ai-gateway";
 import { parseAnalysisJson } from "./analysis.validation";
 import { persistScan, ScanPersistenceError } from "./scan-persistence";
 
-const MODEL = "openai/gpt-6-astra";
+const MODEL = process.env["AI_GATEWAY_MODEL"] ?? "openai/gpt-6-astra";
 
 const schema = {
   type: "object",
@@ -80,8 +80,15 @@ export const analyzeText = createServerFn({ method: "POST" })
     const ipHash = await s.clientIpHash();
     const db = await s.admin();
 
-    const apiKey = process.env["AI_GATEWAY_API_KEY"] ?? process.env["API_KEY"];
-    if (!apiKey) throw new Error("The detection service is not configured.");
+    const rawApiKey =
+      process.env["AI_GATEWAY_API_KEY"] ?? process.env["API_KEY"] ?? process.env["OPENAI_API_KEY"];
+    if (!rawApiKey || !rawApiKey.trim()) {
+      throw new Error("The detection service is not configured. Missing AI_GATEWAY_API_KEY.");
+    }
+    const apiKey = rawApiKey.trim().replace(/^<|>$/g, "").trim();
+    if (!apiKey) {
+      throw new Error("The detection service is not configured. Missing AI_GATEWAY_API_KEY.");
+    }
 
     const quotaClaimId = await s.claimQuota(ipHash, userId);
     let quotaConsumed = false;
@@ -95,15 +102,15 @@ export const analyzeText = createServerFn({ method: "POST" })
           input: [{ role: "user", content: `TEXT TO ANALYZE:\n"""\n${data.text}\n"""` }],
           stream: true,
           store: false,
-          reasoning: { effort: "low", summary: "auto" },
-          include: ["reasoning.encrypted_content"],
+          reasoning: { effort: "low" },
           text: { format: { type: "json_schema", name: "origin_analysis", strict: true, schema } },
         },
         requestId,
       );
       let result: AnalysisResult;
       try {
-        result = parseAnalysisJson(out, data.text);
+        const formattedOut = alignSegmentsToInput(out, data.text);
+        result = parseAnalysisJson(formattedOut, data.text);
       } catch {
         throw new Error("The analysis returned an invalid result. Please try again.");
       }
@@ -136,10 +143,20 @@ export const analyzeText = createServerFn({ method: "POST" })
         });
         if (error.kind === "timeout")
           throw new Error("The analysis service timed out. Please try again.");
+        if (error.status === 401)
+          throw new Error(
+            "The detection service authentication failed. Please check configuration.",
+          );
+        if (error.status === 403) throw new Error("Access to the analysis model was denied.");
         if (error.status === 429)
           throw new Error("The analysis service is busy. Please try again in a minute.");
         if (error.status === 402) throw new Error("AI credits are exhausted for this workspace.");
-        if (error.status === 403) throw new Error("Access to the analysis model was denied.");
+        if (error.status && error.status >= 500)
+          throw new Error("The detection service is temporarily unavailable. Please try again.");
+        if (error.kind === "stream")
+          throw new Error("The analysis stream was interrupted. Please try again.");
+        if (error.kind === "incomplete")
+          throw new Error("The analysis service produced an empty response. Please try again.");
       }
       throw new Error("The analysis service could not produce a valid result. Please try again.");
     }
