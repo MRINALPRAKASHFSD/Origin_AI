@@ -59,9 +59,15 @@ export async function readAnalysisStream(
     } catch {
       throw new AnalysisProviderError("stream");
     }
+    const choiceDelta = (event as { choices?: Array<{ delta?: { content?: unknown } }> })
+      .choices?.[0]?.delta?.content;
     if (event.type === "response.output_text.delta") {
       if (typeof event.delta !== "string") throw new AnalysisProviderError("stream");
       output += event.delta;
+      if (new TextEncoder().encode(output).byteLength > maxBytes)
+        throw new AnalysisProviderError("stream");
+    } else if (typeof choiceDelta === "string") {
+      output += choiceDelta;
       if (new TextEncoder().encode(output).byteLength > maxBytes)
         throw new AnalysisProviderError("stream");
     } else if (
@@ -101,6 +107,60 @@ export async function readAnalysisStream(
   return output;
 }
 
+export function alignSegmentsToInput(rawJson: string, inputText: string): string {
+  try {
+    const data = JSON.parse(rawJson) as { segments?: Array<{ text?: string }> };
+    if (!data || !Array.isArray(data.segments) || data.segments.length === 0) {
+      return rawJson;
+    }
+    if (data.segments.map((s) => s?.text ?? "").join("") === inputText) {
+      return rawJson;
+    }
+    const segments = data.segments;
+    let cursor = 0;
+    const alignedSegments: unknown[] = [];
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      if (typeof seg !== "object" || seg === null || typeof seg.text !== "string") {
+        return rawJson;
+      }
+      const isLast = i === segments.length - 1;
+      if (isLast) {
+        alignedSegments.push({
+          ...seg,
+          text: inputText.slice(cursor),
+        });
+      } else {
+        const nextSeg = segments[i + 1];
+        if (typeof nextSeg !== "object" || nextSeg === null || typeof nextSeg.text !== "string") {
+          return rawJson;
+        }
+        const nextCleanText = nextSeg.text.trim();
+        const probe = nextCleanText.slice(0, Math.min(nextCleanText.length, 30));
+        const nextIndex = probe ? inputText.indexOf(probe, cursor + 1) : -1;
+        if (nextIndex !== -1 && nextIndex > cursor) {
+          alignedSegments.push({
+            ...seg,
+            text: inputText.slice(cursor, nextIndex),
+          });
+          cursor = nextIndex;
+        } else {
+          const segLen = seg.text.length;
+          alignedSegments.push({
+            ...seg,
+            text: inputText.slice(cursor, Math.min(cursor + segLen, inputText.length)),
+          });
+          cursor += segLen;
+        }
+      }
+    }
+    (data as Record<string, unknown>)["segments"] = alignedSegments;
+    return JSON.stringify(data);
+  } catch {
+    return rawJson;
+  }
+}
+
 export async function callAnalysisProvider(
   apiKey: string,
   requestBody: unknown,
@@ -109,17 +169,21 @@ export async function callAnalysisProvider(
 ): Promise<string> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const cleanApiKey = apiKey.trim().replace(/^<|>$/g, "").trim();
   try {
     let response: Response;
     try {
       const gatewayUrl =
-        process.env["AI_GATEWAY_URL"] || "https://api.openai.com/v1/chat/completions";
+        process.env["AI_GATEWAY_URL"] ||
+        process.env["OPENAI_BASE_URL"] ||
+        "https://api.openai.com/v1/chat/completions";
       response = await fetch(gatewayUrl, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-          "X-API-Key": apiKey,
+          Authorization: `Bearer ${cleanApiKey}`,
+          "X-API-Key": cleanApiKey,
+          "User-Agent": "OriginAI/1.0",
         },
         body: JSON.stringify(requestBody),
         signal: controller.signal,
