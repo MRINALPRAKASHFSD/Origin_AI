@@ -731,3 +731,56 @@ export function evaluateMetricApplicability(
     );
   }
 
+  // Typography
+  if (
+    modality === "screenshot" ||
+    modality === "scanned_document" ||
+    modality === "mixed_media" ||
+    (modality === "vector_graphic" && (context.edgeDensity ?? 0) > 0.01)
+  ) {
+    add(
+      "typography_glyphs",
+      "applicable",
+      "Text/glyph structures are common in this modality; note that legible text does not prove human origin.",
+    );
+  } else {
+    add(
+      "typography_glyphs",
+      "partially_applicable",
+      "Applicable only if visible signage, labels, or embedded typography appear in the image.",
+    );
+  }
+
+  // Local block anomaly detection
+  if (!context.hasPixelAccess) {
+    add(
+      "local_anomaly_detection",
+      "not_measured",
+      "Raw raster decoding unavailable in current runtime.",
+    );
+  } else if (context.width < 64 || context.height < 64) {
+    add(
+      "local_anomaly_detection",
+      "insufficient_data",
+      "Image dimensions below 64x64 minimum required for 4x4 block anomaly grid.",
+    );
+  } else if (
+    modality === "vector_graphic" ||
+    modality === "screenshot" ||
+    modality === "scanned_document"
+  ) {
+    add(
+      "local_anomaly_detection",
+      "not_applicable",
+      `Block-level entropy/Laplacian outlier checks are suppressed for ${modality.replace("_", " ")} images because sharp UI borders, text glyphs, and flat fills naturally create extreme inter-block variance.`,
+    );
+  } else {
+    add(
+      "local_anomaly_detection",
+      modality === "mixed_media" ? "partially_applicable" : "applicable",
+      modality === "mixed_media"
+        ? "Evaluates inter-block entropy and Laplacian variance outliers; composite text/graphic overlays can produce expected block contrast."
+        : "Evaluates 4x4 spatial grid blocks using median/MAD modified z-scores for local Laplacian and entropy outliers.",
+    );
+  }
+
