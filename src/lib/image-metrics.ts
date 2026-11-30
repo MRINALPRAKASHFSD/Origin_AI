@@ -402,3 +402,58 @@ export function computeFlatBlockRatio(
 
   return totalBlocks > 0 ? roundTo(flatBlocks / totalBlocks, 4) : 0;
 }
+
+/**
+ * Classifies image content modality from measured pixel structure and container metadata
+ * so downstream forensic metrics only apply where their physical assumptions hold.
+ */
+export function classifyImageModality(features: {
+  hasExif: boolean;
+  hasMeaningfulTransparency: boolean;
+  flatBlockRatio: number;
+  quantizedColorCount: number;
+  axisAlignedEdgeRatio: number;
+  edgeDensity: number;
+  highLuminanceRatio: number;
+  nearBinaryRatio: number;
+  laplacianVariance: number | null;
+}): ContentModalityAssessment {
+  const {
+    hasExif,
+    hasMeaningfulTransparency,
+    flatBlockRatio,
+    quantizedColorCount,
+    axisAlignedEdgeRatio,
+    edgeDensity,
+    highLuminanceRatio,
+    nearBinaryRatio,
+    laplacianVariance,
+  } = features;
+
+  const indicators: string[] = [];
+
+  if (hasMeaningfulTransparency && quantizedColorCount <= 350) {
+    indicators.push("Meaningful alpha transparency mask present");
+    indicators.push(`Compact quantized color palette (${quantizedColorCount} buckets)`);
+    return {
+      detectedClass: "vector_graphic",
+      confidence: quantizedColorCount <= 120 ? "high" : "medium",
+      indicators,
+      rationale:
+        "Meaningful alpha cutout with compact palette matches vector graphics, icons, or transparent logos rather than optical photography.",
+    };
+  }
+
+  if (flatBlockRatio >= 0.3 && axisAlignedEdgeRatio >= 0.8 && quantizedColorCount <= 700) {
+    indicators.push(
+      `Strong axis-aligned UI edge dominance (${(axisAlignedEdgeRatio * 100).toFixed(1)}%)`,
+    );
+    indicators.push(`Uniform region ratio (${(flatBlockRatio * 100).toFixed(1)}%)`);
+    return {
+      detectedClass: "screenshot",
+      confidence: "high",
+      indicators,
+      rationale:
+        "Predominantly axis-aligned rectangular borders and flat background blocks indicate a screen capture or UI render.",
+    };
+  }
