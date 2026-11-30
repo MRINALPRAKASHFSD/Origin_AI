@@ -10,15 +10,6 @@ import { AnalysisProviderError } from "./ai-gateway";
 import { callImageAnalysisProvider } from "./image-gateway";
 import { persistScan, ScanPersistenceError } from "./scan-persistence";
 import { ASSET_BUCKET } from "./assets";
-import {
-  inspectAndNormalizeImage,
-  ImagePipelineError,
-  UnsupportedImageInputError,
-  CorruptImageError,
-  ImageValidationError,
-  ImageTimeoutError,
-  ImageUpstreamError,
-} from "./image-normalization";
 
 export interface AnalyzeImageInput {
   base64: string;
@@ -28,34 +19,97 @@ export interface AnalyzeImageInput {
   guestToken?: string | null;
 }
 
+interface ValidatedAnalyzeImageData {
+  imageBytes?: Uint8Array;
+  base64?: string;
+  filename: string;
+  contentType: string;
+  size: number;
+  guestToken: string | null;
+}
+
+function decodeBase64ToUint8Array(base64: string): Uint8Array {
+  const cleanBase64 = base64.replace(/^data:[^;]+;base64,/, "").trim();
+  if (typeof Buffer !== "undefined") {
+    return new Uint8Array(Buffer.from(cleanBase64, "base64"));
+  }
+  const binary = atob(cleanBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+function isFormData(value: unknown): value is FormData {
+  return typeof FormData !== "undefined" && value instanceof FormData;
+}
+
 export const analyzeImage = createServerFn({ method: "POST" })
-  .inputValidator((input: AnalyzeImageInput) => {
-    if (!input || typeof input !== "object") throw new Error("Invalid image request.");
-    if (typeof input.filename !== "string" || !input.filename.trim()) {
+  .validator(async (input: FormData): Promise<ValidatedAnalyzeImageData> => {
+    const rawInput: unknown = input;
+    if (isFormData(rawInput)) {
+      const fileEntry = rawInput.get("file");
+      if (!(fileEntry instanceof Blob)) {
+        throw new Error("Image file is required.");
+      }
+      const rawName =
+        "name" in fileEntry && typeof fileEntry.name === "string" ? fileEntry.name : "upload";
+      const filename = rawName.trim() || "upload";
+      const contentType = fileEntry.type.trim();
+      if (!ALLOWED_IMAGE_MIME_TYPES.includes(contentType as AllowedImageMimeType)) {
+        throw new Error("This image format is not supported. Please upload JPG, PNG, or WebP.");
+      }
+      if (fileEntry.size <= 0) {
+        throw new Error("The selected image is empty (0 bytes).");
+      }
+      if (fileEntry.size > MAX_IMAGE_BYTES) {
+        throw new Error("File exceeds the permitted size limit (10 MB).");
+      }
+      const guestEntry = rawInput.get("guestToken");
+      const guestToken = typeof guestEntry === "string" && guestEntry.trim() ? guestEntry : null;
+      const imageBytes = new Uint8Array(await fileEntry.arrayBuffer());
+      return {
+        imageBytes,
+        filename,
+        contentType,
+        size: fileEntry.size,
+        guestToken,
+      };
+    }
+
+    const legacy = rawInput as Partial<AnalyzeImageInput> | null | undefined;
+    if (!legacy || typeof legacy !== "object") throw new Error("Invalid image request.");
+    if (typeof legacy.filename !== "string" || !legacy.filename.trim()) {
       throw new Error("Filename is required.");
     }
-    if (typeof input.contentType !== "string" || !input.contentType.trim()) {
+    if (typeof legacy.contentType !== "string" || !legacy.contentType.trim()) {
       throw new Error("Content type is required.");
     }
-    if (!ALLOWED_IMAGE_MIME_TYPES.includes(input.contentType as AllowedImageMimeType)) {
-      throw new UnsupportedImageInputError(
-        "This image format is not supported. Please upload JPG, PNG, or WebP.",
-      );
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(legacy.contentType as AllowedImageMimeType)) {
+      throw new Error("This image format is not supported. Please upload JPG, PNG, or WebP.");
     }
-    if (typeof input.size !== "number" || input.size <= 0) {
-      throw new ImageValidationError("The selected image is empty (0 bytes).");
+    if (typeof legacy.size !== "number" || legacy.size <= 0) {
+      throw new Error("The selected image is empty (0 bytes).");
     }
-    if (input.size > MAX_IMAGE_BYTES) {
-      throw new ImageValidationError("File exceeds the permitted size limit (10 MB).");
+    if (legacy.size > MAX_IMAGE_BYTES) {
+      throw new Error("File exceeds the permitted size limit (10 MB).");
     }
-    if (typeof input.base64 !== "string" || !input.base64.trim()) {
-      throw new ImageValidationError("Image data is required.");
+    if (typeof legacy.base64 !== "string" || !legacy.base64.trim()) {
+      throw new Error("Image data is required.");
     }
-    return input;
+    return {
+      base64: legacy.base64,
+      filename: legacy.filename,
+      contentType: legacy.contentType,
+      size: legacy.size,
+      guestToken: legacy.guestToken ?? null,
+    };
   })
   .handler(async ({ data }) => {
     const startTime = Date.now();
     const s = await import("./scans.server");
+    const normMod = await import("./image-normalization");
     const userId = await s.optionalUserId();
 
     if (!userId && !s.isUuid(data.guestToken)) {
@@ -82,21 +136,21 @@ export const analyzeImage = createServerFn({ method: "POST" })
 
     try {
       const valStart = Date.now();
-      // 2. Decode base64 to binary
-      const cleanBase64 = data.base64.replace(/^data:[^;]+;base64,/, "");
-      const imageBytes = Uint8Array.from(Buffer.from(cleanBase64, "base64"));
+      // 2. Obtain raw image bytes (directly from FormData or decoded from base64 fallback)
+      const imageBytes = data.imageBytes ?? decodeBase64ToUint8Array(data.base64 ?? "");
 
       if (imageBytes.length === 0) {
-        throw new ImageValidationError("The selected image is empty (0 bytes).");
+        throw new normMod.ImageValidationError("The selected image is empty (0 bytes).");
       }
       if (imageBytes.length > MAX_IMAGE_BYTES) {
-        throw new ImageValidationError("File exceeds the permitted size limit (10 MB).");
+        throw new normMod.ImageValidationError("File exceeds the permitted size limit (10 MB).");
       }
 
-      // 3. Deep binary prefix and magic byte verification
+      // 3. Deep binary prefix, extension, and magic byte verification
       const prefixValidation = validateFilePrefix({
         bytes: imageBytes,
         contentType: data.contentType,
+        filename: data.filename,
         enforceMinDimensions: true,
       });
 
@@ -110,7 +164,7 @@ export const analyzeImage = createServerFn({ method: "POST" })
 
       // 5. Deep inspection and server-side normalization
       const normStart = Date.now();
-      const norm = await inspectAndNormalizeImage({
+      const norm = await normMod.inspectAndNormalizeImage({
         imageBytes,
         claimedMimeType: data.contentType,
         filename: data.filename,
@@ -169,6 +223,10 @@ export const analyzeImage = createServerFn({ method: "POST" })
         requestId,
         fileProperties: norm.originalProperties,
         structuralMetrics: norm.structuralMetrics,
+        contentModality: norm.contentModality,
+        metricApplicability: norm.metricApplicability,
+        measuredMetrics: norm.measuredMetrics,
+        anomalyDetection: norm.anomalyDetection,
       });
       const inferenceMs = Date.now() - inferStart;
 
@@ -239,7 +297,7 @@ export const analyzeImage = createServerFn({ method: "POST" })
       if (createdAssetId) {
         try {
           const failureCode =
-            error instanceof ImagePipelineError
+            error instanceof normMod.ImagePipelineError
               ? error.status
               : error instanceof FileValidationError
                 ? "FAILED_VALIDATION"
@@ -263,11 +321,11 @@ export const analyzeImage = createServerFn({ method: "POST" })
       }
 
       if (
-        error instanceof UnsupportedImageInputError ||
-        error instanceof CorruptImageError ||
-        error instanceof ImageValidationError ||
-        error instanceof ImageTimeoutError ||
-        error instanceof ImageUpstreamError
+        error instanceof normMod.UnsupportedImageInputError ||
+        error instanceof normMod.CorruptImageError ||
+        error instanceof normMod.ImageValidationError ||
+        error instanceof normMod.ImageTimeoutError ||
+        error instanceof normMod.ImageUpstreamError
       ) {
         throw new Error(error.message);
       }
