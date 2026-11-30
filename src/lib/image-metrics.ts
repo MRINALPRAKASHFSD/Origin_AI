@@ -253,3 +253,46 @@ export function extractChannelAndLuminanceStats(
   };
 }
 
+/**
+ * Computes exact unclamped discrete 3x3 Laplacian variance on interior pixels:
+ * L(x,y) = Y(x-1,y) + Y(x+1,y) + Y(x,y-1) + Y(x,y+1) - 4*Y(x,y).
+ * Measures spatial high-frequency detail/sharpness energy, NOT sensor noise alone.
+ */
+export function computeLaplacianMetrics(
+  luminance: Float64Array,
+  width: number,
+  height: number,
+): { variance: number; stdDev: number; meanAbsEnergy: number } | null {
+  if (width < 3 || height < 3) return null;
+  let count = 0;
+  let sum = 0;
+  let sumSq = 0;
+  let sumAbs = 0;
+
+  for (let y = 1; y < height - 1; y += 1) {
+    const row = y * width;
+    for (let x = 1; x < width - 1; x += 1) {
+      const idx = row + x;
+      const lap =
+        luminance[idx - 1]! +
+        luminance[idx + 1]! +
+        luminance[idx - width]! +
+        luminance[idx + width]! -
+        4 * luminance[idx]!;
+      sum += lap;
+      sumSq += lap * lap;
+      sumAbs += Math.abs(lap);
+      count += 1;
+    }
+  }
+
+  if (count === 0) return null;
+  const mean = sum / count;
+  const variance = Math.max(0, sumSq / count - mean * mean);
+  return {
+    variance: roundTo(variance, 2),
+    stdDev: roundTo(Math.sqrt(variance), 2),
+    meanAbsEnergy: roundTo(sumAbs / count, 2),
+  };
+}
+
