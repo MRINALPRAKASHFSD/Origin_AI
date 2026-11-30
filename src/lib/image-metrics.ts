@@ -982,3 +982,48 @@ export function detectLocalAnomalies(
       roundTo((b.x + b.w) / width, 3),
       roundTo((b.y + b.h) / height, 3),
     ];
+    const origBox = {
+      x: Math.round(b.x * scaleX),
+      y: Math.round(b.y * scaleY),
+      width: Math.round(b.w * scaleX),
+      height: Math.round(b.h * scaleY),
+      normalized: normBox,
+    };
+    const regionLabel = `Grid Cell (Row ${b.row + 1}/4, Col ${b.col + 1}/4)`;
+
+    if (zLap >= ANOMALY_Z_THRESHOLD && b.lapVar >= 50 && b.lapVar >= medLapVar * 3) {
+      const severity = zLap >= 6 ? "high" : zLap >= 4.5 ? "medium" : "low";
+      anomalies.push({
+        id: `ANOM-LAP-R${b.row + 1}C${b.col + 1}`,
+        category: "local_laplacian_spike",
+        location: regionLabel,
+        boundingBox: origBox,
+        detectionMethod: "Blockwise 3x3 Laplacian variance Median/MAD z-score",
+        rawScore: roundTo(b.lapVar, 2),
+        normalizedScore: roundTo(zLap, 2),
+        thresholdUsed: ANOMALY_Z_THRESHOLD,
+        severity,
+        confidence: applicability.status === "partially_applicable" ? "low" : "medium",
+        metricProvenance: "derived:laplacian_spatial_variance",
+        explanation: `Local Laplacian variance (${roundTo(b.lapVar, 1)}) exceeds grid median (${roundTo(medLapVar, 1)}) by z=${roundTo(zLap, 2)}; reflects abrupt localized edge/detail density (could arise from sharp foreground detail, text overlay, or compositing).`,
+      });
+    } else if (zEnt <= -ANOMALY_Z_THRESHOLD && medEntropy >= 3.5 && b.entropy <= medEntropy - 2.0) {
+      const absZ = Math.abs(zEnt);
+      const severity = absZ >= 6 ? "high" : absZ >= 4.5 ? "medium" : "low";
+      anomalies.push({
+        id: `ANOM-ENT-R${b.row + 1}C${b.col + 1}`,
+        category: "local_entropy_drop",
+        location: regionLabel,
+        boundingBox: origBox,
+        detectionMethod: "Blockwise Shannon entropy Median/MAD z-score",
+        rawScore: roundTo(b.entropy, 3),
+        normalizedScore: roundTo(zEnt, 2),
+        thresholdUsed: -ANOMALY_Z_THRESHOLD,
+        severity,
+        confidence: applicability.status === "partially_applicable" ? "low" : "medium",
+        metricProvenance: "derived:shannon_entropy",
+        explanation: `Local Shannon entropy (${roundTo(b.entropy, 2)} bits/px) drops sharply below grid median (${roundTo(medEntropy, 2)} bits/px, z=${roundTo(zEnt, 2)}); indicates localized uniform/flat region relative to surrounding texture.`,
+      });
+    }
+  }
+
