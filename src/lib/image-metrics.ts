@@ -598,3 +598,54 @@ export function evaluateMetricApplicability(
       : "Raw raster decoding unavailable in current runtime.",
   );
 
+  add(
+    "laplacian_spatial_variance",
+    !context.hasPixelAccess
+      ? "not_measured"
+      : context.width < 3 || context.height < 3
+        ? "insufficient_data"
+        : modality === "vector_graphic" || modality === "screenshot"
+          ? "partially_applicable"
+          : "applicable",
+    !context.hasPixelAccess
+      ? "Raw raster decoding unavailable in current runtime."
+      : modality === "vector_graphic" || modality === "screenshot"
+        ? "Measures edge/sharpness transitions only; low interior variance is expected in flat UI or vector fills and does not indicate synthetic generation."
+        : "Measures spatial high-frequency detail and edge contrast energy.",
+  );
+
+  add(
+    "edge_and_boundary_metrics",
+    !context.hasPixelAccess
+      ? "not_measured"
+      : context.width < 3 || context.height < 3
+        ? "insufficient_data"
+        : "applicable",
+    context.hasPixelAccess
+      ? "Sobel gradient density and axis alignment apply across all raster structures."
+      : "Raw raster decoding unavailable in current runtime.",
+  );
+
+  // Camera sensor noise assumptions
+  if (modality === "photograph") {
+    add(
+      "sensor_noise_profile",
+      context.hasExif ? "partially_applicable" : "insufficient_data",
+      context.hasExif
+        ? "Qualitative noise cues may be inspected, but recompression and in-camera denoising limit isolated pixel-level certainty without raw PRNU reference."
+        : "Camera EXIF metadata is absent; physical sensor origin cannot be assumed from spatial variance alone.",
+    );
+  } else if (modality === "mixed_media") {
+    add(
+      "sensor_noise_profile",
+      "partially_applicable",
+      "Only photographic sub-regions could carry sensor characteristics; graphic overlays do not.",
+    );
+  } else {
+    add(
+      "sensor_noise_profile",
+      "not_applicable",
+      `Physical camera sensor noise assumptions are invalid for ${modality.replace("_", " ")} imagery.`,
+    );
+  }
+
