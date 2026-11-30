@@ -535,3 +535,40 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
             strength: "high",
             explanation: "Fine optical grain across shadow gradient.",
           },
+          {
+            category: "lighting",
+            signal: "Consistent cast shadows",
+            assessment: "supporting_human",
+            strength: "high",
+            explanation: "Shadows converge consistently with daylight direction.",
+          },
+          {
+            category: "geometry",
+            signal: "Coherent perspective lines",
+            assessment: "supporting_human",
+            strength: "high",
+            explanation: "Architectural lines align cleanly.",
+          },
+        ],
+      });
+
+      const parsed = parseImageAnalysisJson(raw, mockProps, "Standard Definition");
+      expect(parsed.ai_likelihood).toBeGreaterThanOrEqual(5);
+      expect(parsed.scoreSemantics?.calibrationStatus).toBe("uncalibrated");
+      expect(parsed.scoreSemantics?.humanProbabilitySupported).toBe(false);
+
+      const reportData = buildImageVerificationReportData({
+        id: "scan-uncalibrated-check",
+        created_at: new Date().toISOString(),
+        model: "AI Analysis Service",
+        input_text: "photo.jpg",
+        result: parsed,
+      });
+      expect(reportData.humanLikelihood).toBeNull();
+
+      const md = buildImageMarkdownVerificationReport(reportData);
+      expect(md).toContain("Uncalibrated heuristic index");
+      expect(md).not.toContain("Calibrated forensic estimate");
+      expect(md).not.toContain("95%");
+    });
+
