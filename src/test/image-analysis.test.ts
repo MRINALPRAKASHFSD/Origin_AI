@@ -210,26 +210,29 @@ describe("image-analysis core suite", () => {
   });
 
   describe("Zod parsing and sanitization", () => {
-    it("parses valid JSON response and bounds likelihood", () => {
+    it("parses valid multi-signal JSON response, bounds likelihood, and enforces uncalibrated semantics", () => {
       const rawJson = JSON.stringify({
         verdict: "likely_ai",
         ai_likelihood: 92,
         confidence: "high",
         summary:
           "High-frequency texture irregularities and oversmoothed skin surfaces indicate generative synthesis.",
-        findings: [
+        evidenceSignals: [
           {
-            title: "Micro-texture smoothing",
-            category: "texture",
-            significance: "high",
-            detail: "Unnatural lack of pore structure in facial region.",
+            category: "texture_pixel",
+            signal: "Micro-texture smoothing",
+            assessment: "supporting_ai",
+            strength: "high",
+            explanation: "Unnatural lack of pore structure in facial region.",
+            location: "Facial cheek region",
           },
-        ],
-        regions: [
           {
-            region: "Foreground Face",
-            assessment: "ai",
-            detail: "Typical diffusion model skin texture.",
+            category: "anatomy",
+            signal: "Asymmetric iris catchlights",
+            assessment: "supporting_ai",
+            strength: "high",
+            explanation: "Left and right pupils show incompatible specular geometry.",
+            location: "Eyes",
           },
         ],
         forensics: {
@@ -261,12 +264,15 @@ describe("image-analysis core suite", () => {
       expect(parsed.modality).toBe("image");
       expect(["likely_ai", "likely_ai_generated"]).toContain(parsed.verdict);
       expect(parsed.ai_likelihood).toBeGreaterThanOrEqual(60);
+      expect(parsed.ai_likelihood).toBeLessThanOrEqual(95);
       expect(["medium", "high"]).toContain(parsed.confidence);
-      expect(parsed.findings.length).toBe(1);
+      expect(parsed.scoreSemantics?.calibrationStatus).toBe("uncalibrated");
+      expect(parsed.scoreSemantics?.humanProbabilitySupported).toBe(false);
+      expect(parsed.findings.length).toBe(2);
       expect(parsed.forensicIndicators.syntheticGeneration.detected).toBe(true);
     });
 
-    it("handles float likelihood (0.88 -> 88) and markdown codeblocks", () => {
+    it("handles float likelihood, markdown codeblocks, and abstains on isolated single signals", () => {
       const markdownWrapped =
         "```json\n" +
         JSON.stringify({
@@ -274,12 +280,20 @@ describe("image-analysis core suite", () => {
           ai_likelihood: 0.12,
           confidence: "medium",
           summary: "Natural camera sensor noise and optical depth-of-field.",
-          findings: [
+          evidenceSignals: [
             {
-              title: "Natural sensor noise",
+              category: "texture_pixel",
+              signal: "Natural sensor noise",
+              assessment: "supporting_human",
+              strength: "medium",
+              explanation: "Uniform ISO noise distribution across channels.",
+            },
+            {
               category: "lighting",
-              significance: "medium",
-              detail: "Uniform ISO noise distribution across channels.",
+              signal: "Consistent directional falloff",
+              assessment: "supporting_human",
+              strength: "medium",
+              explanation: "Inverse-square light falloff aligns with scene depth.",
             },
           ],
         }) +
@@ -289,6 +303,25 @@ describe("image-analysis core suite", () => {
       expect(["likely_human", "likely_human_created"]).toContain(parsed.verdict);
       expect(parsed.ai_likelihood).toBeLessThanOrEqual(40);
       expect(["low", "medium"]).toContain(parsed.confidence);
+
+      // Single isolated finding must abstain rather than forcing a decisive verdict
+      const singleSignal = JSON.stringify({
+        verdict: "likely_human",
+        ai_likelihood: 5,
+        confidence: "high",
+        summary: "Single isolated cue without multi-group corroboration.",
+        findings: [
+          {
+            title: "Natural sensor noise",
+            category: "lighting",
+            significance: "medium",
+            detail: "Uniform ISO noise distribution.",
+          },
+        ],
+      });
+      const abstained = parseImageAnalysisJson(singleSignal, mockFileProps, "Standard Definition");
+      expect(abstained.verdict).toBe("inconclusive");
+      expect(abstained.confidence).toBe("low");
     });
   });
 
@@ -382,11 +415,13 @@ describe("image-analysis core suite", () => {
       result: mockResult,
     };
 
-    it("builds complete verification report data with all 40 controls", () => {
+    it("builds complete verification report data with all 40 controls and uncalibrated semantics", () => {
       const data = buildImageVerificationReportData(scanData);
       expect(data.scanId).toBe(scanData.id);
       expect(data.aiLikelihood).toBe(94);
-      expect(data.humanLikelihood).toBe(6);
+      expect(data.humanLikelihood).toBeNull();
+      expect(data.scoreSemantics.calibrationStatus).toBe("uncalibrated");
+      expect(data.scoreSemantics.humanProbabilitySupported).toBe(false);
       expect(data.securityControls.length).toBe(VERIFIED_IMAGE_SECURITY_CONTROLS.length);
       expect(data.failureBoundaries.length).toBe(VERIFIED_IMAGE_FAILURE_BOUNDARIES.length);
       expect(data.lifecycleStages.length).toBe(IMAGE_LIFECYCLE_STAGES.length);
@@ -437,6 +472,21 @@ describe("image-analysis core suite", () => {
 
       // Verify technical disclaimer
       expect(markdown).toContain("Important Forensic Notice");
+
+      // Verify all 40 controls (IDs, actualResult, evidenceRef, status) and all 14 failure scenarios
+      expect(markdown).toContain(
+        "| ID | Category | Security Requirement | Test Performed | Expected Result | Actual Result | Evidence Reference | Status |",
+      );
+      for (const sc of VERIFIED_IMAGE_SECURITY_CONTROLS) {
+        expect(markdown).toContain(`\`${sc.id}\``);
+        expect(markdown).toContain(sc.actualResult);
+        expect(markdown).toContain(`\`${sc.evidenceRef}\``);
+      }
+      for (const fb of VERIFIED_IMAGE_FAILURE_BOUNDARIES) {
+        expect(markdown).toContain(fb.scenario);
+        expect(markdown).toContain(fb.actualBehavior);
+        expect(markdown).toContain(fb.userFacingBehavior);
+      }
     });
   });
 
@@ -538,10 +588,10 @@ describe("image-analysis core suite", () => {
           signals: [
             {
               category: "geometry",
-              title: "Non-converging perspective",
-              observation: "Architectural lines bend without perspective justification.",
+              title: "Impossible non-converging perspective",
+              observation: "Architectural lines bend with impossible intersecting geometry.",
               location: "Background structures",
-              severity: "MEDIUM",
+              severity: "HIGH",
               confidence: "HIGH",
             },
           ],
@@ -710,6 +760,44 @@ describe("image-analysis core suite", () => {
           }
         }
       });
+    });
+
+    it("accepts null values for optional LLM fields such as abstentionReason and location", () => {
+      const payloadWithNulls = JSON.stringify({
+        verdict: "likely_ai_generated",
+        aiLikelihood: 82,
+        confidence: "high",
+        evidenceQuality: "GOOD",
+        summary:
+          "Multiple coherent synthetic generation cues detected across shading and graphics.",
+        evidenceSignals: [
+          {
+            category: "texture_pixel",
+            signal: "Over-smoothed surface shading",
+            assessment: "supporting_ai",
+            strength: "high",
+            explanation: "Gradients lack natural camera micro-grain across subject highlights.",
+            location: null,
+          },
+          {
+            category: "geometry",
+            signal: "Asymmetric emblem contour",
+            assessment: "supporting_ai",
+            strength: "medium",
+            explanation: "Ornamental border curves diverge in symmetry.",
+            location: "Top badge",
+          },
+        ],
+        supportingEvidence: ["Smooth gradients", "Asymmetric curves"],
+        contradictoryEvidence: null,
+        limitations: null,
+        abstentionReason: null,
+      });
+
+      const parsed = parseImageAnalysisJson(payloadWithNulls, mockFileProps, "High Definition");
+      expect(parsed.verdict).toBe("likely_ai_generated");
+      expect(parsed.abstentionReason).toBeUndefined();
+      expect(parsed.signals[0]?.location).toBe("Global scene");
     });
   });
 });
