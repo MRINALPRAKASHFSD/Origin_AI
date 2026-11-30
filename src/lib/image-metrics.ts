@@ -784,3 +784,56 @@ export function evaluateMetricApplicability(
     );
   }
 
+  if (!context.hasPixelAccess) {
+    add(
+      "frequency_domain_2d_fft",
+      "not_measured",
+      "Raw raster decoding unavailable in current runtime.",
+    );
+  } else if (context.width < 64 || context.height < 64) {
+    add(
+      "frequency_domain_2d_fft",
+      "insufficient_data",
+      "Image dimensions below 64x64 minimum required for 2D Radix-2 FFT spectral patch.",
+    );
+  } else {
+    add(
+      "frequency_domain_2d_fft",
+      modality === "vector_graphic" || modality === "screenshot"
+        ? "partially_applicable"
+        : "applicable",
+      "64x64 Hann-windowed 2D Radix-2 FFT azimuthal radial energy profile measured on luminance.",
+    );
+  }
+
+  if (!context.hasPixelAccess) {
+    add(
+      "noise_residual_srm",
+      "not_measured",
+      "Raw raster decoding unavailable in current runtime.",
+    );
+  } else if (context.width < 8 || context.height < 8) {
+    add(
+      "noise_residual_srm",
+      "insufficient_data",
+      "Image dimensions below 8x8 minimum for high-pass residual extraction.",
+    );
+  } else {
+    add(
+      "noise_residual_srm",
+      modality === "vector_graphic" || modality === "screenshot"
+        ? "partially_applicable"
+        : "applicable",
+      "3x3 SRM-style 2nd-order high-pass residual variance & kurtosis (does not isolate camera PRNU).",
+    );
+  }
+
+  add(
+    "sensor_prnu_fingerprint",
+    "not_measured",
+    "Camera-model PRNU / fixed-pattern noise reference fingerprinting is not implemented.",
+  );
+
+  return Object.fromEntries(entries.map((e) => [e.metric, e]));
+}
+
