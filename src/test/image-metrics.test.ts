@@ -245,3 +245,45 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
       expect(norm.metricApplicability?.["typography_glyphs"]?.status).toBe("applicable");
     });
 
+    it("classifies bright page with dark high-contrast strokes as scanned_document", async () => {
+      const w = 256;
+      const h = 256;
+      const buf = createSolidRgbBuffer(w, h, 248, 248, 244);
+      // Draw horizontal text-like glyph bands
+      for (let row = 24; row < 220; row += 16) {
+        for (let y = row; y < row + 4; y += 1) {
+          for (let x = 24; x < 224; x += 1) {
+            if (x % 11 < 8) {
+              const idx = (y * w + x) * 3;
+              buf[idx] = 22;
+              buf[idx + 1] = 22;
+              buf[idx + 2] = 25;
+            }
+          }
+        }
+      }
+      const docPng = await sharp(buf, { raw: { width: w, height: h, channels: 3 } })
+        .png()
+        .toBuffer();
+
+      const norm = await inspectAndNormalizeImage({
+        imageBytes: new Uint8Array(docPng),
+        claimedMimeType: "image/png",
+        filename: "scanned-doc.png",
+      });
+      expect(norm.contentModality?.detectedClass).toBe("scanned_document");
+      expect(norm.metricApplicability?.["optical_focus_dof"]?.status).toBe("not_applicable");
+      expect(norm.metricApplicability?.["lighting_shadow_physics"]?.status).toBe("not_applicable");
+      expect(norm.metricApplicability?.["typography_glyphs"]?.status).toBe("applicable");
+    });
+
+    it("classifies continuous-tone noisy fixture as photograph and evaluates real portrait & poster fixtures", async () => {
+      // Synthetic continuous-tone photograph with smooth gradients + deterministic sensor-like variation
+      const w = 160;
+      const h = 160;
+      const photoBuf = new Uint8Array(w * h * 3);
+      let seed = 42;
+      const nextRand = () => {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return (seed & 0xff) / 255;
+      };
