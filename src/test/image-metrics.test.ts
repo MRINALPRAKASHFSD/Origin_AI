@@ -200,3 +200,48 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
       expect(norm.anomalyDetection?.status).toBe("not_applicable");
     });
 
+    it("classifies UI screenshots with axis-aligned panels as screenshot", async () => {
+      const w = 256;
+      const h = 256;
+      const buf = createSolidRgbBuffer(w, h, 245, 247, 250);
+      // Draw crisp rectangular UI sidebar, header, and cards
+      const fillRect = (
+        x0: number,
+        y0: number,
+        rw: number,
+        rh: number,
+        r: number,
+        g: number,
+        b: number,
+      ) => {
+        for (let y = y0; y < y0 + rh; y += 1) {
+          for (let x = x0; x < x0 + rw; x += 1) {
+            const idx = (y * w + x) * 3;
+            buf[idx] = r;
+            buf[idx + 1] = g;
+            buf[idx + 2] = b;
+          }
+        }
+      };
+      fillRect(0, 0, 256, 36, 20, 24, 32);
+      fillRect(0, 36, 56, 220, 30, 36, 48);
+      fillRect(72, 52, 168, 80, 255, 255, 255);
+      fillRect(72, 148, 168, 80, 255, 255, 255);
+      // Border lines
+      fillRect(72, 52, 168, 2, 180, 185, 195);
+      fillRect(72, 130, 168, 2, 180, 185, 195);
+
+      const screenshotPng = await sharp(buf, { raw: { width: w, height: h, channels: 3 } })
+        .png()
+        .toBuffer();
+
+      const norm = await inspectAndNormalizeImage({
+        imageBytes: new Uint8Array(screenshotPng),
+        claimedMimeType: "image/png",
+        filename: "app-screenshot.png",
+      });
+      expect(norm.contentModality?.detectedClass).toBe("screenshot");
+      expect(norm.metricApplicability?.["sensor_noise_profile"]?.status).toBe("not_applicable");
+      expect(norm.metricApplicability?.["typography_glyphs"]?.status).toBe("applicable");
+    });
+
