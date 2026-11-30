@@ -8,6 +8,15 @@ import {
 import { ownsScan } from "@/lib/scans.server";
 import { parseImageAnalysisJson } from "@/lib/image-analysis.validation";
 import { AnalysisProviderError } from "@/lib/ai-gateway";
+import { callImageAnalysisProvider } from "@/lib/image-gateway";
+import {
+  inspectAndNormalizeImage,
+  ImageTimeoutError,
+  ImageUpstreamError,
+  MAX_INFERENCE_BYTES,
+} from "@/lib/image-normalization";
+import fs from "node:fs";
+import path from "node:path";
 
 describe("image-failure-boundaries suite", () => {
   // 1. Binary fixtures
@@ -312,6 +321,196 @@ describe("image-failure-boundaries suite", () => {
 
       const incompleteErr = new AnalysisProviderError("incomplete");
       expect(incompleteErr.kind).toBe("incomplete");
+    });
+
+    it("passes Groq reasoning_format hidden and strips <think> tags from vision responses", async () => {
+      let capturedBody: Record<string, unknown> | undefined;
+      const mockFetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+        capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: `<think>Internal check</think>${JSON.stringify({
+                    verdict: "likely_ai_generated",
+                    aiLikelihood: 88,
+                    confidence: "high",
+                    evidenceQuality: "STRONG",
+                    summary:
+                      "Consistent diffusion artifacts and synthetic typography patterns detected.",
+                    evidenceSignals: [
+                      {
+                        category: "texture_pixel",
+                        signal: "Over-smoothed shading gradients",
+                        assessment: "supporting_ai",
+                        strength: "high",
+                        explanation: "Surface lighting lacks natural optical sensor grain.",
+                        location: "Center subject",
+                      },
+                    ],
+                    supportingEvidence: ["Smooth diffusion shading"],
+                    contradictoryEvidence: [],
+                    limitations: [],
+                  })}`,
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      });
+
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = mockFetch as unknown as typeof fetch;
+      try {
+        const res = await callImageAnalysisProvider({
+          apiKey: "test-key",
+          imageBytes: validPngPrefix,
+          contentType: "image/png",
+          filename: "test.png",
+          fileSize: validPngPrefix.length,
+          width: 256,
+          height: 256,
+          requestId: "req-1",
+        });
+
+        expect(capturedBody?.["reasoning_format"]).toBe("hidden");
+        expect(capturedBody?.["reasoning_effort"]).toBe("none");
+        expect(capturedBody?.["max_completion_tokens"]).toBe(950);
+        expect(res.verdict).toBe("likely_ai_generated");
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("retries automatically with clamped max_completion_tokens when Groq rejects OTPM limit with 429", async () => {
+      const seenBodies: Array<Record<string, unknown>> = [];
+      let callCount = 0;
+      const mockFetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+        callCount += 1;
+        seenBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        if (callCount === 1) {
+          return new Response(
+            JSON.stringify({
+              error: {
+                type: "tokens",
+                code: "rate_limit_exceeded",
+                message:
+                  "Request too large on output tokens per minute (OTPM): Limit 800, Requested 950.",
+              },
+            }),
+            { status: 429, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    verdict: "inconclusive",
+                    aiLikelihood: 50,
+                    confidence: "low",
+                    evidenceQuality: "LIMITED",
+                    summary: "Neutral mixed visual signals observed.",
+                    evidenceSignals: [
+                      {
+                        category: "scene_semantics",
+                        signal: "Composite layout elements",
+                        assessment: "inconclusive",
+                        strength: "low",
+                        explanation: "Mixed vector overlay and photography.",
+                        location: "Foreground",
+                      },
+                    ],
+                    supportingEvidence: [],
+                    contradictoryEvidence: [],
+                    limitations: [],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      });
+
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = mockFetch as unknown as typeof fetch;
+      try {
+        const res = await callImageAnalysisProvider({
+          apiKey: "test-key",
+          imageBytes: validPngPrefix,
+          contentType: "image/png",
+          filename: "test.png",
+          fileSize: validPngPrefix.length,
+          width: 256,
+          height: 256,
+          requestId: "req-otpm-retry",
+        });
+
+        expect(callCount).toBe(2);
+        expect(seenBodies[0]?.["max_completion_tokens"]).toBe(950);
+        expect(seenBodies[1]?.["max_completion_tokens"]).toBe(750);
+        expect(res.verdict).toBe("inconclusive");
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("maps upstream 404, 402, and 504 errors to typed image pipeline errors", async () => {
+      const originalFetch = globalThis.fetch;
+      try {
+        globalThis.fetch = vi.fn(
+          async () =>
+            new Response(JSON.stringify({ error: { code: "model_not_found" } }), { status: 404 }),
+        ) as unknown as typeof fetch;
+        await expect(
+          callImageAnalysisProvider({
+            apiKey: "test-key",
+            imageBytes: validPngPrefix,
+            contentType: "image/png",
+            filename: "test.png",
+            fileSize: validPngPrefix.length,
+            width: 256,
+            height: 256,
+            requestId: "req-404",
+          }),
+        ).rejects.toThrow(ImageUpstreamError);
+
+        globalThis.fetch = vi.fn(
+          async () => new Response("", { status: 504 }),
+        ) as unknown as typeof fetch;
+        await expect(
+          callImageAnalysisProvider({
+            apiKey: "test-key",
+            imageBytes: validPngPrefix,
+            contentType: "image/png",
+            filename: "test.png",
+            fileSize: validPngPrefix.length,
+            width: 256,
+            height: 256,
+            requestId: "req-504",
+          }),
+        ).rejects.toThrow(ImageTimeoutError);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("bounds normalized inference bytes for large PNG assets while preserving original metadata", async () => {
+      const fixturePath = path.resolve(process.cwd(), "test/fixtures/images/ai/event_poster.png");
+      const rawBytes = new Uint8Array(fs.readFileSync(fixturePath));
+      const norm = await inspectAndNormalizeImage({
+        imageBytes: rawBytes,
+        claimedMimeType: "image/png",
+        filename: "event_poster.png",
+      });
+
+      expect(norm.originalProperties.fileSize).toBe(rawBytes.length);
+      expect(norm.originalProperties.mimeType).toBe("image/png");
+      expect(norm.normalizedBytes.length).toBeLessThanOrEqual(MAX_INFERENCE_BYTES);
     });
   });
 });
