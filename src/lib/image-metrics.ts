@@ -691,3 +691,43 @@ export function evaluateMetricApplicability(
     );
   }
 
+  // Perspective geometry
+  if (modality === "photograph" || modality === "mixed_media") {
+    add(
+      "perspective_geometry",
+      modality === "mixed_media" ? "partially_applicable" : "applicable",
+      "3D perspective and vanishing-line consistency apply when 3D architectural or spatial scenes are present.",
+    );
+  } else if (modality === "digital_illustration") {
+    add(
+      "perspective_geometry",
+      "partially_applicable",
+      "Stylized or non-photorealistic illustrations may intentionally depart from strict linear perspective.",
+    );
+  } else {
+    add(
+      "perspective_geometry",
+      "not_applicable",
+      `Flat ${modality.replace("_", " ")} layouts do not rely on 3D perspective projection.`,
+    );
+  }
+
+  // Anatomy
+  if (
+    modality === "scanned_document" ||
+    modality === "vector_graphic" ||
+    modality === "screenshot"
+  ) {
+    add(
+      "anatomy_proportions",
+      "not_applicable",
+      `Anatomical proportion checks do not apply to standard ${modality.replace("_", " ")} assets unless human/creature subjects appear.`,
+    );
+  } else {
+    add(
+      "anatomy_proportions",
+      "partially_applicable",
+      "Applicable only when human hands, faces, or creature anatomy are visibly depicted in the scene.",
+    );
+  }
+
