@@ -457,3 +457,56 @@ export function classifyImageModality(features: {
         "Predominantly axis-aligned rectangular borders and flat background blocks indicate a screen capture or UI render.",
     };
   }
+
+  if (
+    !hasMeaningfulTransparency &&
+    highLuminanceRatio >= 0.55 &&
+    nearBinaryRatio >= 0.7 &&
+    edgeDensity >= 0.02
+  ) {
+    indicators.push(
+      `High page-background luminance ratio (${(highLuminanceRatio * 100).toFixed(1)}%)`,
+    );
+    indicators.push(
+      `Near-bilevel text/paper contrast ratio (${(nearBinaryRatio * 100).toFixed(1)}%)`,
+    );
+    return {
+      detectedClass: "scanned_document",
+      confidence: highLuminanceRatio >= 0.7 ? "high" : "medium",
+      indicators,
+      rationale:
+        "Bright page-like background with high-contrast dark strokes indicates a scanned or rasterized document.",
+    };
+  }
+
+  if (flatBlockRatio >= 0.3 && axisAlignedEdgeRatio >= 0.58 && quantizedColorCount <= 700) {
+    indicators.push(
+      `Strong axis-aligned UI edge dominance (${(axisAlignedEdgeRatio * 100).toFixed(1)}%)`,
+    );
+    indicators.push(`Uniform region ratio (${(flatBlockRatio * 100).toFixed(1)}%)`);
+    return {
+      detectedClass: "screenshot",
+      confidence: axisAlignedEdgeRatio >= 0.7 ? "high" : "medium",
+      indicators,
+      rationale:
+        "Axis-aligned rectangular borders and flat background blocks indicate a screen capture or UI render.",
+    };
+  }
+
+  if (
+    (flatBlockRatio >= 0.65 && quantizedColorCount <= 350) ||
+    (!hasExif && flatBlockRatio >= 0.48 && quantizedColorCount <= 160) ||
+    (!hasExif && quantizedColorCount <= 64 && flatBlockRatio >= 0.25)
+  ) {
+    if (flatBlockRatio >= 0.25)
+      indicators.push(`High uniform block ratio (${(flatBlockRatio * 100).toFixed(1)}%)`);
+    indicators.push(`Compact quantized color palette (${quantizedColorCount} buckets)`);
+    return {
+      detectedClass: "vector_graphic",
+      confidence: quantizedColorCount <= 80 || flatBlockRatio >= 0.7 ? "high" : "medium",
+      indicators,
+      rationale:
+        "Dominant flat fills and compact color quantization match vector graphics, badges, diagrams, or logos rather than optical photography.",
+    };
+  }
+
