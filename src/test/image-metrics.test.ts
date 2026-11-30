@@ -131,3 +131,40 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
         claimedMimeType: "image/png",
         filename: "cutout-logo.png",
       });
+      expect(logoNorm.originalProperties.hasAlpha).toBe(true);
+      expect(logoNorm.originalProperties.hasMeaningfulTransparency).toBe(true);
+      expect(logoNorm.originalProperties.transparentPixelRatio).toBeGreaterThan(0.5);
+    });
+
+    it("computes exact unclamped discrete 3x3 Laplacian variance and handles small dimensions", () => {
+      // Uniform luminance -> variance = 0
+      const flat = new Float64Array(100).fill(120);
+      const flatLap = computeLaplacianMetrics(flat, 10, 10);
+      expect(flatLap).not.toBeNull();
+      expect(flatLap?.variance).toBe(0);
+      expect(flatLap?.stdDev).toBe(0);
+
+      // Deterministic checkerboard (0 and 100): every interior pixel has |L| = 400 (+400 or -400)
+      // Mean(L) = 0, E[L^2] = 160000 => variance = 160000, stdDev = 400
+      const checker = new Float64Array(100);
+      for (let y = 0; y < 10; y += 1) {
+        for (let x = 0; x < 10; x += 1) {
+          checker[y * 10 + x] = (x + y) % 2 === 0 ? 0 : 100;
+        }
+      }
+      const checkerLap = computeLaplacianMetrics(checker, 10, 10);
+      expect(checkerLap?.variance).toBe(160000);
+      expect(checkerLap?.stdDev).toBe(400);
+
+      // Too small (< 3x3) returns null
+      expect(computeLaplacianMetrics(new Float64Array(4), 2, 2)).toBeNull();
+    });
+
+    it("computes deterministic resolution, megapixels, and aspect ratios", () => {
+      expect(calculateAspectRatio(1536, 1024)).toBe("3:2 (Classic 35mm)");
+      expect(calculateAspectRatio(1024, 1536)).toBe("2:3");
+      expect(calculateMegapixels(1536, 1024)).toBe(1.57);
+      expect(calculateMegapixels(1024, 1536)).toBe(1.57);
+    });
+  });
+
