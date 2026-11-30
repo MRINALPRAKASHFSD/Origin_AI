@@ -557,3 +557,44 @@ export function classifyImageModality(features: {
   };
 }
 
+/**
+ * Defines modality-aware metric applicability so physical camera assumptions
+ * are never applied to non-photographic assets.
+ */
+export function evaluateMetricApplicability(
+  modality: ImageContentModality,
+  context: {
+    hasExif: boolean;
+    hasPixelAccess: boolean;
+    width: number;
+    height: number;
+    edgeDensity: number | null;
+  },
+): Record<string, MetricApplicabilityEntry> {
+  const entries: MetricApplicabilityEntry[] = [];
+  const add = (metric: string, status: MetricApplicabilityStatus, reason: string) => {
+    entries.push({ metric, status, reason });
+  };
+
+  add(
+    "metadata_container_properties",
+    "applicable",
+    "Container headers, dimensions, color depth, and encoding markers are always inspectable.",
+  );
+
+  add(
+    "channel_statistics",
+    context.hasPixelAccess ? "applicable" : "not_measured",
+    context.hasPixelAccess
+      ? "Computed directly from decoded sRGB pixel channels."
+      : "Raw raster decoding unavailable in current runtime.",
+  );
+
+  add(
+    "shannon_entropy",
+    context.hasPixelAccess ? "applicable" : "not_measured",
+    context.hasPixelAccess
+      ? "Discrete 256-bin Shannon entropy measures pixel intensity distribution for all raster images."
+      : "Raw raster decoding unavailable in current runtime.",
+  );
+
