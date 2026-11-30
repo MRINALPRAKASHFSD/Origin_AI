@@ -931,3 +931,54 @@ export function detectLocalAnomalies(
       }
       const entropy = computeShannonEntropy(hist, pixCount);
 
+      let lapCount = 0;
+      let lapSum = 0;
+      let lapSumSq = 0;
+      for (let y = Math.max(1, startY); y < Math.min(height - 1, endY); y += 1) {
+        const rowOff = y * width;
+        for (let x = Math.max(1, startX); x < Math.min(width - 1, endX); x += 1) {
+          const idx = rowOff + x;
+          const lap =
+            luminance[idx - 1]! +
+            luminance[idx + 1]! +
+            luminance[idx - width]! +
+            luminance[idx + width]! -
+            4 * luminance[idx]!;
+          lapSum += lap;
+          lapSumSq += lap * lap;
+          lapCount += 1;
+        }
+      }
+      const lapMean = lapCount > 0 ? lapSum / lapCount : 0;
+      const lapVar = lapCount > 0 ? Math.max(0, lapSumSq / lapCount - lapMean * lapMean) : 0;
+
+      blocks.push({ row: r, col: c, x: startX, y: startY, w, h, entropy, lapVar });
+    }
+  }
+
+  const entropies = blocks.map((b) => b.entropy);
+  const lapVars = blocks.map((b) => b.lapVar);
+
+  const medEntropy = median(entropies);
+  const medLapVar = median(lapVars);
+
+  const madEntropy = Math.max(
+    0.35,
+    1.4826 * median(entropies.map((v) => Math.abs(v - medEntropy))),
+  );
+  const madLapVar = Math.max(20, 1.4826 * median(lapVars.map((v) => Math.abs(v - medLapVar))));
+
+  const anomalies: DetectedAnomalyRecord[] = [];
+  const scaleX = originalWidth / width;
+  const scaleY = originalHeight / height;
+
+  for (const b of blocks) {
+    const zLap = (b.lapVar - medLapVar) / madLapVar;
+    const zEnt = (b.entropy - medEntropy) / madEntropy;
+
+    const normBox: [number, number, number, number] = [
+      roundTo(b.x / width, 3),
+      roundTo(b.y / height, 3),
+      roundTo((b.x + b.w) / width, 3),
+      roundTo((b.y + b.h) / height, 3),
+    ];
