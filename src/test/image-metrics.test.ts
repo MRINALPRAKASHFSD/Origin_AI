@@ -287,3 +287,41 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
         seed = (seed * 1664525 + 1013904223) >>> 0;
         return (seed & 0xff) / 255;
       };
+      for (let y = 0; y < h; y += 1) {
+        for (let x = 0; x < w; x += 1) {
+          const i = (y * w + x) * 3;
+          const n = (nextRand() - 0.5) * 28;
+          photoBuf[i] = Math.max(0, Math.min(255, Math.round(40 + (x / w) * 180 + n)));
+          photoBuf[i + 1] = Math.max(0, Math.min(255, Math.round(60 + (y / h) * 140 + n)));
+          photoBuf[i + 2] = Math.max(
+            0,
+            Math.min(255, Math.round(120 + Math.sin(x * 0.05) * 60 + n)),
+          );
+        }
+      }
+      const photoJpg = await sharp(photoBuf, { raw: { width: w, height: h, channels: 3 } })
+        .jpeg({ quality: 92 })
+        .toBuffer();
+      const photoNorm = await inspectAndNormalizeImage({
+        imageBytes: new Uint8Array(photoJpg),
+        claimedMimeType: "image/jpeg",
+        filename: "natural-photo.jpg",
+      });
+      expect(photoNorm.contentModality?.detectedClass).toBe("photograph");
+      expect(photoNorm.metricApplicability?.["optical_focus_dof"]?.status).toBe("applicable");
+      expect(photoNorm.metricApplicability?.["frequency_domain_2d_fft"]?.status).toBe("applicable");
+      expect(photoNorm.metricApplicability?.["sensor_prnu_fingerprint"]?.status).toBe(
+        "not_measured",
+      );
+
+      // Real portrait fixture in repo
+      const portraitBytes = new Uint8Array(
+        fs.readFileSync(
+          path.resolve(process.cwd(), "test/fixtures/images/human/real_portrait.jpg"),
+        ),
+      );
+      const portraitNorm = await inspectAndNormalizeImage({
+        imageBytes: portraitBytes,
+        claimedMimeType: "image/jpeg",
+        filename: "real_portrait.jpg",
+      });
