@@ -325,3 +325,48 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
         claimedMimeType: "image/jpeg",
         filename: "real_portrait.jpg",
       });
+      expect(["photograph", "digital_illustration", "mixed_media"]).toContain(
+        portraitNorm.contentModality?.detectedClass,
+      );
+      expect(portraitNorm.structuralMetrics.frequencyDomainStatus).toBe("measured");
+      expect(portraitNorm.structuralMetrics.spectralMetrics?.highFreqEnergyRatio).toBeTypeOf(
+        "number",
+      );
+      expect(portraitNorm.structuralMetrics.noiseResidualMetrics?.residualVariance).toBeTypeOf(
+        "number",
+      );
+
+      // Real poster fixture in repo (AI-labeled mixed-media poster with text overlays)
+      const posterBytes = new Uint8Array(
+        fs.readFileSync(path.resolve(process.cwd(), "test/fixtures/images/ai/event_poster.png")),
+      );
+      const posterNorm = await inspectAndNormalizeImage({
+        imageBytes: posterBytes,
+        claimedMimeType: "image/png",
+        filename: "event_poster.png",
+      });
+      expect(posterNorm.contentModality?.detectedClass).toBe("mixed_media");
+      expect(posterNorm.measuredMetrics?.length).toBeGreaterThanOrEqual(7);
+    });
+  });
+
+  describe("Computational anomaly detection & reproducibility", () => {
+    it("reports 0 anomalies on uniform continuous scenes without fabricating regions", () => {
+      const w = 128;
+      const h = 128;
+      const smooth = new Float64Array(w * h);
+      for (let y = 0; y < h; y += 1) {
+        for (let x = 0; x < w; x += 1) {
+          smooth[y * w + x] = 80 + ((x + y) % 16) * 4;
+        }
+      }
+      const app = evaluateMetricApplicability("photograph", {
+        hasExif: true,
+        hasPixelAccess: true,
+        width: w,
+        height: h,
+        edgeDensity: 0.05,
+      });
+      const report1 = detectLocalAnomalies(smooth, w, h, w, h, app["local_anomaly_detection"]!);
+      const report2 = detectLocalAnomalies(smooth, w, h, w, h, app["local_anomaly_detection"]!);
+
