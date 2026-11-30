@@ -86,3 +86,48 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
       expect(stats.b.clippedWhiteRatio).toBe(1);
     });
 
+    it("distinguishes meaningful alpha transparency from opaque RGBA files", async () => {
+      // Case 1: RGBA PNG where every pixel has alpha=255 (not meaningfully transparent)
+      const opaqueRgba = await sharp({
+        create: {
+          width: 64,
+          height: 64,
+          channels: 4,
+          background: { r: 20, g: 40, b: 80, alpha: 1 },
+        },
+      })
+        .png()
+        .toBuffer();
+
+      const opaqueNorm = await inspectAndNormalizeImage({
+        imageBytes: new Uint8Array(opaqueRgba),
+        claimedMimeType: "image/png",
+        filename: "opaque-rgba.png",
+      });
+      expect(opaqueNorm.originalProperties.hasAlpha).toBe(true);
+      expect(opaqueNorm.originalProperties.hasMeaningfulTransparency).toBe(false);
+      expect(opaqueNorm.originalProperties.transparentPixelRatio).toBe(0);
+
+      // Case 2: RGBA logo PNG with transparent cutout background (50% transparent)
+      const w = 64;
+      const h = 64;
+      const logoPixels = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y += 1) {
+        for (let x = 0; x < w; x += 1) {
+          const idx = (y * w + x) * 4;
+          const inside = x >= 16 && x < 48 && y >= 16 && y < 48;
+          logoPixels[idx] = inside ? 20 : 0;
+          logoPixels[idx + 1] = inside ? 120 : 0;
+          logoPixels[idx + 2] = inside ? 220 : 0;
+          logoPixels[idx + 3] = inside ? 255 : 0;
+        }
+      }
+      const logoPng = await sharp(logoPixels, { raw: { width: w, height: h, channels: 4 } })
+        .png()
+        .toBuffer();
+
+      const logoNorm = await inspectAndNormalizeImage({
+        imageBytes: new Uint8Array(logoPng),
+        claimedMimeType: "image/png",
+        filename: "cutout-logo.png",
+      });
