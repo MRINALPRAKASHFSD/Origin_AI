@@ -347,3 +347,58 @@ export function computeEdgeMetrics(
   };
 }
 
+/**
+ * Computes fraction of 16x16 blocks with flat luminance (stdev < 2.5).
+ */
+export function computeFlatBlockRatio(
+  luminance: Float64Array,
+  width: number,
+  height: number,
+  blockSize = 16,
+  flatStdevThreshold = 2.5,
+): number {
+  const cols = Math.floor(width / blockSize);
+  const rows = Math.floor(height / blockSize);
+  if (cols === 0 || rows === 0) {
+    // Image smaller than one block: evaluate whole image variance
+    let sum = 0;
+    let sumSq = 0;
+    const n = width * height;
+    if (n === 0) return 0;
+    for (let i = 0; i < n; i += 1) {
+      const v = luminance[i]!;
+      sum += v;
+      sumSq += v * v;
+    }
+    const mean = sum / n;
+    const stdev = Math.sqrt(Math.max(0, sumSq / n - mean * mean));
+    return stdev < flatStdevThreshold ? 1 : 0;
+  }
+
+  let flatBlocks = 0;
+  let totalBlocks = 0;
+  const blockPixels = blockSize * blockSize;
+
+  for (let by = 0; by < rows; by += 1) {
+    for (let bx = 0; bx < cols; bx += 1) {
+      let sum = 0;
+      let sumSq = 0;
+      const startY = by * blockSize;
+      const startX = bx * blockSize;
+      for (let dy = 0; dy < blockSize; dy += 1) {
+        const rowOffset = (startY + dy) * width + startX;
+        for (let dx = 0; dx < blockSize; dx += 1) {
+          const v = luminance[rowOffset + dx]!;
+          sum += v;
+          sumSq += v * v;
+        }
+      }
+      const mean = sum / blockPixels;
+      const stdev = Math.sqrt(Math.max(0, sumSq / blockPixels - mean * mean));
+      if (stdev < flatStdevThreshold) flatBlocks += 1;
+      totalBlocks += 1;
+    }
+  }
+
+  return totalBlocks > 0 ? roundTo(flatBlocks / totalBlocks, 4) : 0;
+}
