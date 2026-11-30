@@ -510,3 +510,50 @@ export function classifyImageModality(features: {
     };
   }
 
+  if (
+    (flatBlockRatio >= 0.14 && quantizedColorCount > 160 && flatBlockRatio < 0.7) ||
+    (axisAlignedEdgeRatio >= 0.3 && quantizedColorCount > 200 && flatBlockRatio >= 0.1)
+  ) {
+    indicators.push(`Combined continuous-tone palette (${quantizedColorCount} color buckets)`);
+    indicators.push(`Graphic/UI flat regions (${(flatBlockRatio * 100).toFixed(1)}%)`);
+    return {
+      detectedClass: "mixed_media",
+      confidence: "medium",
+      indicators,
+      rationale:
+        "Coexistence of rich continuous-tone regions and uniform graphic or typographic bands indicates composited/mixed-media imagery.",
+    };
+  }
+
+  if (
+    (hasExif && flatBlockRatio < 0.45 && axisAlignedEdgeRatio < 0.5) ||
+    (flatBlockRatio < 0.14 && quantizedColorCount >= 220 && axisAlignedEdgeRatio < 0.4)
+  ) {
+    if (hasExif) indicators.push("Embedded EXIF metadata present");
+    indicators.push(`Continuous-tone color richness (${quantizedColorCount} color buckets)`);
+    indicators.push(`Low flat-block fraction (${(flatBlockRatio * 100).toFixed(1)}%)`);
+    return {
+      detectedClass: "photograph",
+      confidence: hasExif ? "high" : "medium",
+      indicators,
+      rationale: hasExif
+        ? "Continuous tonal distribution with embedded EXIF metadata aligns with photographic capture."
+        : "Continuous tonal gradation and low flat-region density resemble photographic imagery (EXIF absent).",
+    };
+  }
+
+  indicators.push(
+    `Low EXIF presence with moderate smooth regions (${(flatBlockRatio * 100).toFixed(1)}% flat)`,
+  );
+  if (laplacianVariance !== null) {
+    indicators.push(`Spatial Laplacian variance: ${laplacianVariance}`);
+  }
+  return {
+    detectedClass: "digital_illustration",
+    confidence: "low",
+    indicators,
+    rationale:
+      "Smooth continuous gradients without camera EXIF or UI geometry suggest digital artwork or illustration.",
+  };
+}
+
