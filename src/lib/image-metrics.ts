@@ -144,3 +144,58 @@ export function extractChannelAndLuminanceStats(
   let whiteG = 0;
   let whiteB = 0;
 
+  let nonOpaqueCount = 0;
+  let opaqueCount = 0;
+  let highLumCount = 0;
+  let nearBinaryCount = 0;
+  const quantizedBuckets = new Uint8Array(4096);
+  let quantizedColorCount = 0;
+
+  for (let i = 0; i < totalPixels; i += 1) {
+    const offset = i * channels;
+    const r = pixels[offset] ?? 0;
+    const g = pixels[offset + 1] ?? 0;
+    const b = pixels[offset + 2] ?? 0;
+    const a = channels === 4 ? (pixels[offset + 3] ?? 255) : 255;
+
+    if (a < 255) nonOpaqueCount += 1;
+
+    histR[r]! += 1;
+    histG[g]! += 1;
+    histB[b]! += 1;
+
+    sumR += r;
+    sumG += g;
+    sumB += b;
+    sumSqR += r * r;
+    sumSqG += g * g;
+    sumSqB += b * b;
+
+    if (r < minR) minR = r;
+    if (g < minG) minG = g;
+    if (b < minB) minB = b;
+    if (r > maxR) maxR = r;
+    if (g > maxG) maxG = g;
+    if (b > maxB) maxB = b;
+
+    if (r <= 2) blackR += 1;
+    if (g <= 2) blackG += 1;
+    if (b <= 2) blackB += 1;
+    if (r >= 253) whiteR += 1;
+    if (g >= 253) whiteG += 1;
+    if (b >= 253) whiteB += 1;
+
+    const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    luminance[i] = y;
+    const yBin = Math.max(0, Math.min(255, Math.round(y)));
+    histY[yBin]! += 1;
+
+    if (a >= 16) {
+      opaqueCount += 1;
+      if (y >= 225) highLumCount += 1;
+      if (y <= 70 || y >= 215) nearBinaryCount += 1;
+      const bucket = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+      if (quantizedBuckets[bucket] === 0) {
+        quantizedBuckets[bucket] = 1;
+        quantizedColorCount += 1;
+      }
