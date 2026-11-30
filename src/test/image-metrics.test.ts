@@ -410,3 +410,44 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
       expect(anom.boundingBox.y).toBe(64);
     });
 
+    it("suppresses anomaly detection and marks unavailable on insufficient (<64px) images", () => {
+      const app = evaluateMetricApplicability("photograph", {
+        hasExif: false,
+        hasPixelAccess: true,
+        width: 32,
+        height: 32,
+        edgeDensity: 0.05,
+      });
+      expect(app["local_anomaly_detection"]?.status).toBe("insufficient_data");
+      const report = detectLocalAnomalies(
+        new Float64Array(32 * 32).fill(100),
+        32,
+        32,
+        32,
+        32,
+        app["local_anomaly_detection"]!,
+      );
+      expect(report.status).toBe("unavailable");
+      expect(report.anomalyCount).toBe(0);
+    });
+  });
+
+  describe("Modality-aware applicability gating, correlation & confidence semantics", () => {
+    it("zeros out score contributions for inapplicable metrics (e.g., camera noise/optics on vector_graphic)", () => {
+      const app = evaluateMetricApplicability("vector_graphic", {
+        hasExif: false,
+        hasPixelAccess: true,
+        width: 256,
+        height: 256,
+        edgeDensity: 0.05,
+      });
+
+      const res = aggregateEvidenceSignals(
+        [
+          {
+            category: "lighting",
+            signal: "Consistent flat shadow",
+            assessment: "supporting_human",
+            strength: "high",
+            explanation: "Flat gradient shading.",
+          },
