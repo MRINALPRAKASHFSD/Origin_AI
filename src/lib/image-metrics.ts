@@ -296,3 +296,54 @@ export function computeLaplacianMetrics(
   };
 }
 
+/**
+ * Computes Sobel gradient edge density and axis-aligned edge ratio (horizontal/vertical).
+ */
+export function computeEdgeMetrics(
+  luminance: Float64Array,
+  width: number,
+  height: number,
+  gradientThreshold = 40,
+): { edgeDensity: number; axisAlignedEdgeRatio: number } | null {
+  if (width < 3 || height < 3) return null;
+  let interiorCount = 0;
+  let strongEdgeCount = 0;
+  let axisAlignedCount = 0;
+
+  for (let y = 1; y < height - 1; y += 1) {
+    const prevRow = (y - 1) * width;
+    const currRow = y * width;
+    const nextRow = (y + 1) * width;
+    for (let x = 1; x < width - 1; x += 1) {
+      const tl = luminance[prevRow + x - 1]!;
+      const tc = luminance[prevRow + x]!;
+      const tr = luminance[prevRow + x + 1]!;
+      const ml = luminance[currRow + x - 1]!;
+      const mr = luminance[currRow + x + 1]!;
+      const bl = luminance[nextRow + x - 1]!;
+      const bc = luminance[nextRow + x]!;
+      const br = luminance[nextRow + x + 1]!;
+
+      const gx = -tl + tr - 2 * ml + 2 * mr - bl + br;
+      const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+      const mag = Math.sqrt(gx * gx + gy * gy) / 4;
+
+      interiorCount += 1;
+      if (mag >= gradientThreshold) {
+        strongEdgeCount += 1;
+        const ax = Math.abs(gx);
+        const ay = Math.abs(gy);
+        if (ax <= 0.15 * ay || ay <= 0.15 * ax) {
+          axisAlignedCount += 1;
+        }
+      }
+    }
+  }
+
+  if (interiorCount === 0) return null;
+  return {
+    edgeDensity: roundTo(strongEdgeCount / interiorCount, 4),
+    axisAlignedEdgeRatio: strongEdgeCount > 0 ? roundTo(axisAlignedCount / strongEdgeCount, 4) : 0,
+  };
+}
+
