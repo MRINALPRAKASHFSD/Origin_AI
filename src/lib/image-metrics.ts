@@ -1217,3 +1217,57 @@ export function analyzeDecodedPixels(input: PixelAnalysisInput): ComputedPixelMe
       thresholds: { blockSize: 16, flatStdevThreshold: 2.5 },
       provenance: "derived",
     },
+    {
+      name: "local_anomaly_detection",
+      version: METRIC_ENGINE_VERSION,
+      method: anomalyDetection.method,
+      inputRepresentation: inputDesc,
+      preprocessing: input.preprocessing,
+      computedAt,
+      value: anomalyDetection.status === "completed" ? anomalyDetection.anomalyCount : null,
+      unit: "anomaly blocks",
+      applicability: applicability["local_anomaly_detection"]!.status,
+      applicabilityReason: applicability["local_anomaly_detection"]!.reason,
+      limitations: anomalyDetection.limitations,
+      thresholds: { modifiedZScore: ANOMALY_Z_THRESHOLD },
+      provenance: anomalyDetection.status === "completed" ? "derived" : "unavailable",
+    },
+    {
+      name: "frequency_domain_2d_fft",
+      version: METRIC_ENGINE_VERSION,
+      method: spectralMetrics.method,
+      inputRepresentation: inputDesc,
+      preprocessing: input.preprocessing,
+      computedAt,
+      value:
+        spectralMetrics.status === "measured"
+          ? `hf=${spectralMetrics.highFreqEnergyRatio}, rolloff=${spectralMetrics.spectralRollOff}, peak=${spectralMetrics.azimuthalPeakRatio}`
+          : null,
+      unit: "normalized radial energy ratio",
+      applicability: applicability["frequency_domain_2d_fft"]!.status,
+      applicabilityReason: applicability["frequency_domain_2d_fft"]!.reason,
+      limitations: [
+        "Resampled 64x64 patch misses sub-nyquist aliasing patterns present only at native full resolution.",
+        "Lossy JPEG compression attenuates high-frequency rings strongly.",
+      ],
+      provenance: spectralMetrics.status === "measured" ? "derived" : "unavailable",
+    },
+    {
+      name: "noise_residual_srm",
+      version: METRIC_ENGINE_VERSION,
+      method: noiseResidualMetrics.method,
+      inputRepresentation: inputDesc,
+      preprocessing: input.preprocessing,
+      computedAt,
+      value:
+        noiseResidualMetrics.status === "measured"
+          ? `var=${noiseResidualMetrics.residualVariance}, kurt=${noiseResidualMetrics.residualKurtosis}`
+          : null,
+      unit: "intensity^2 / excess kurtosis",
+      applicability: applicability["noise_residual_srm"]!.status,
+      applicabilityReason: applicability["noise_residual_srm"]!.reason,
+      limitations: [
+        "2nd-order high-pass filter responds to sharp texture edges as well as noise; cannot prove camera PRNU.",
+      ],
+      provenance: noiseResidualMetrics.status === "measured" ? "derived" : "unavailable",
+    },
