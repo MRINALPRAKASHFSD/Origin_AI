@@ -1078,3 +1078,45 @@ export function analyzeDecodedPixels(input: PixelAnalysisInput): ComputedPixelMe
     4,
   );
 
+  const modality = classifyImageModality({
+    hasExif: input.hasExif,
+    hasMeaningfulTransparency: channelStats.hasMeaningfulTransparency,
+    flatBlockRatio,
+    quantizedColorCount: channelStats.quantizedColorCount,
+    axisAlignedEdgeRatio: edges?.axisAlignedEdgeRatio ?? 0,
+    edgeDensity: edges?.edgeDensity ?? 0,
+    highLuminanceRatio: channelStats.highLuminanceRatio,
+    nearBinaryRatio: channelStats.nearBinaryRatio,
+    laplacianVariance: laplacian?.variance ?? null,
+  });
+
+  const applicability = evaluateMetricApplicability(modality.detectedClass, {
+    hasExif: input.hasExif,
+    hasPixelAccess: true,
+    width: input.width,
+    height: input.height,
+    edgeDensity: edges?.edgeDensity ?? null,
+  });
+
+  const anomalyDetection = detectLocalAnomalies(
+    channelStats.luminance,
+    input.width,
+    input.height,
+    input.originalWidth,
+    input.originalHeight,
+    applicability["local_anomaly_detection"]!,
+  );
+
+  const spectralMetrics = defaultCpuComputeBackend.computeFrequencySpectrum2d(
+    channelStats.luminance,
+    input.width,
+    input.height,
+  );
+  const noiseResidualMetrics = defaultCpuComputeBackend.computeNoiseResidual(
+    channelStats.luminance,
+    input.width,
+    input.height,
+  );
+
+  const inputDesc = `${input.width}x${input.height} decoded sRGB raster (${input.channels}ch)`;
+
