@@ -199,3 +199,57 @@ export function extractChannelAndLuminanceStats(
         quantizedBuckets[bucket] = 1;
         quantizedColorCount += 1;
       }
+    }
+  }
+
+  const buildChannel = (
+    sum: number,
+    sumSq: number,
+    hist: Uint32Array,
+    min: number,
+    max: number,
+    black: number,
+    white: number,
+  ): ChannelHistogramResult => {
+    if (totalPixels === 0) {
+      return {
+        mean: 0,
+        stdev: 0,
+        entropy: 0,
+        min: 0,
+        max: 0,
+        clippedBlackRatio: 0,
+        clippedWhiteRatio: 0,
+      };
+    }
+    const mean = sum / totalPixels;
+    const variance = Math.max(0, sumSq / totalPixels - mean * mean);
+    return {
+      mean: roundTo(mean, 2),
+      stdev: roundTo(Math.sqrt(variance), 2),
+      entropy: computeShannonEntropy(hist, totalPixels),
+      min,
+      max,
+      clippedBlackRatio: roundTo(black / totalPixels, 4),
+      clippedWhiteRatio: roundTo(white / totalPixels, 4),
+    };
+  };
+
+  const transparentPixelRatio = totalPixels > 0 ? roundTo(nonOpaqueCount / totalPixels, 4) : 0;
+  const hasMeaningfulTransparency = transparentPixelRatio >= 0.005;
+  const activeCount = Math.max(1, opaqueCount);
+
+  return {
+    r: buildChannel(sumR, sumSqR, histR, minR, maxR, blackR, whiteR),
+    g: buildChannel(sumG, sumSqG, histG, minG, maxG, blackG, whiteG),
+    b: buildChannel(sumB, sumSqB, histB, minB, maxB, blackB, whiteB),
+    luminance,
+    luminanceEntropy: computeShannonEntropy(histY, totalPixels),
+    hasMeaningfulTransparency,
+    transparentPixelRatio,
+    highLuminanceRatio: roundTo(highLumCount / activeCount, 4),
+    nearBinaryRatio: roundTo(nearBinaryCount / activeCount, 4),
+    quantizedColorCount,
+  };
+}
+
