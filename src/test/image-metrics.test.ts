@@ -494,3 +494,44 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
             strength: "medium",
             explanation: "Warm orange and cool blue color contrast.",
           },
+          {
+            category: "general",
+            signal: "Composition framing",
+            strength: "medium",
+            explanation: "Centered subject arrangement.",
+          },
+        ],
+        "likely_ai_generated",
+      );
+
+      expect(res.verdict).toBe("inconclusive");
+      expect(res.confidence).toBe("low");
+      expect(res.aiLikelihood).toBe(50);
+      expect(res.aggregation.supportingAiCount).toBe(0);
+    });
+
+    it("does not produce 95%+ human certainty or calibrated probability claims when uncalibrated", () => {
+      const mockProps: ImageFileProperties = {
+        filename: "photo.jpg",
+        fileSize: 120_000,
+        mimeType: "image/jpeg",
+        format: "JPEG",
+        width: 800,
+        height: 600,
+        aspectRatio: "4:3 (Standard)",
+        megapixels: 0.48,
+      };
+      const raw = JSON.stringify({
+        verdict: "likely_human",
+        aiLikelihood: 2,
+        confidence: "high",
+        evidenceQuality: "STRONG",
+        summary: "Multiple natural photographic cues observed.",
+        evidenceSignals: [
+          {
+            category: "texture_pixel",
+            signal: "Uniform natural grain",
+            assessment: "supporting_human",
+            strength: "high",
+            explanation: "Fine optical grain across shadow gradient.",
+          },
