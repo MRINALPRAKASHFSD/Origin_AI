@@ -649,3 +649,45 @@ export function evaluateMetricApplicability(
     );
   }
 
+  // Optical depth-of-field / camera focus
+  if (modality === "photograph") {
+    add(
+      "optical_focus_dof",
+      "applicable",
+      "Optical depth-of-field and focal plane transitions are physically meaningful in photographs.",
+    );
+  } else if (modality === "mixed_media") {
+    add(
+      "optical_focus_dof",
+      "partially_applicable",
+      "Applicable only to photographic sub-regions within a composited layout.",
+    );
+  } else {
+    add(
+      "optical_focus_dof",
+      "not_applicable",
+      `Optical lens focus and depth-of-field are not meaningful for ${modality.replace("_", " ")} content.`,
+    );
+  }
+
+  // Lighting & shadow physics
+  if (
+    modality === "photograph" ||
+    modality === "digital_illustration" ||
+    modality === "mixed_media"
+  ) {
+    add(
+      "lighting_shadow_physics",
+      modality === "mixed_media" ? "partially_applicable" : "applicable",
+      modality === "mixed_media"
+        ? "Evaluated only within depicted 3D scene sub-regions; flat overlays are excluded."
+        : "Directional illumination and cast shadows can be visually inspected in 3D scenes.",
+    );
+  } else {
+    add(
+      "lighting_shadow_physics",
+      "not_applicable",
+      `3D physical lighting and shadow consistency do not apply to ${modality.replace("_", " ")} images.`,
+    );
+  }
+
