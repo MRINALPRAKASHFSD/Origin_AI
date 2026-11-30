@@ -1027,3 +1027,54 @@ export function detectLocalAnomalies(
     }
   }
 
+  return {
+    status: "completed",
+    method,
+    gridSize: `${gridRows}x${gridCols}`,
+    thresholdUsed: ANOMALY_Z_THRESHOLD,
+    totalBlocksEvaluated: blocks.length,
+    anomalyCount: anomalies.length,
+    anomalies,
+    limitations: [
+      "Spatial block outliers detect statistical inhomogeneity (e.g. uniform sky vs textured foliage or graphic overlays), which alone does not establish AI generation or manipulation.",
+      ...(applicability.status === "partially_applicable" ? [applicability.reason] : []),
+    ],
+  };
+}
+
+/**
+ * Computes all deterministic pixel metrics, modality classification, applicability matrix,
+ * computational anomalies, and provenance records from decoded sRGB pixels.
+ */
+export function analyzeDecodedPixels(input: PixelAnalysisInput): ComputedPixelMetrics {
+  const computedAt = new Date().toISOString();
+  const channelStats = extractChannelAndLuminanceStats(
+    input.pixels,
+    input.width,
+    input.height,
+    input.channels,
+  );
+  const laplacian = computeLaplacianMetrics(channelStats.luminance, input.width, input.height);
+  const edges = computeEdgeMetrics(channelStats.luminance, input.width, input.height);
+  const flatBlockRatio = computeFlatBlockRatio(channelStats.luminance, input.width, input.height);
+
+  const dynamicRange = Math.max(
+    channelStats.r.max - channelStats.r.min,
+    channelStats.g.max - channelStats.g.min,
+    channelStats.b.max - channelStats.b.min,
+  );
+  const clippedBlackRatio = roundTo(
+    (channelStats.r.clippedBlackRatio +
+      channelStats.g.clippedBlackRatio +
+      channelStats.b.clippedBlackRatio) /
+      3,
+    4,
+  );
+  const clippedWhiteRatio = roundTo(
+    (channelStats.r.clippedWhiteRatio +
+      channelStats.g.clippedWhiteRatio +
+      channelStats.b.clippedWhiteRatio) /
+      3,
+    4,
+  );
+
