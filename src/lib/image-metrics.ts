@@ -892,3 +892,42 @@ export function detectLocalAnomalies(
     };
   }
 
+  const gridCols = 4;
+  const gridRows = 4;
+  const blockW = Math.floor(width / gridCols);
+  const blockH = Math.floor(height / gridRows);
+
+  interface BlockStat {
+    row: number;
+    col: number;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    entropy: number;
+    lapVar: number;
+  }
+
+  const blocks: BlockStat[] = [];
+
+  for (let r = 0; r < gridRows; r += 1) {
+    for (let c = 0; c < gridCols; c += 1) {
+      const startX = c * blockW;
+      const startY = r * blockH;
+      const endX = c === gridCols - 1 ? width : startX + blockW;
+      const endY = r === gridRows - 1 ? height : startY + blockH;
+      const w = endX - startX;
+      const h = endY - startY;
+
+      const hist = new Uint32Array(256);
+      let pixCount = 0;
+      for (let y = startY; y < endY; y += 1) {
+        const rowOff = y * width;
+        for (let x = startX; x < endX; x += 1) {
+          const bin = Math.max(0, Math.min(255, Math.round(luminance[rowOff + x]!)));
+          hist[bin]! += 1;
+          pixCount += 1;
+        }
+      }
+      const entropy = computeShannonEntropy(hist, pixCount);
+
