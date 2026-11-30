@@ -451,3 +451,46 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
             strength: "high",
             explanation: "Flat gradient shading.",
           },
+          {
+            category: "texture_pixel",
+            signal: "Clean sensor noise profile",
+            assessment: "supporting_human",
+            strength: "high",
+            explanation: "Absence of sensor noise grain.",
+          },
+          {
+            category: "geometry",
+            signal: "Clean vector geometry",
+            assessment: "supporting_human",
+            strength: "high",
+            explanation: "Sharp 2D curves.",
+          },
+        ],
+        "likely_human_created",
+        {
+          modality: {
+            detectedClass: "vector_graphic",
+            confidence: "high",
+            indicators: ["Alpha mask"],
+            rationale: "Flat vector graphic.",
+          },
+          applicability: app,
+        },
+      );
+
+      expect(res.aggregation.ignoredInapplicableCount).toBe(3);
+      expect(res.verdict).toBe("inconclusive");
+      expect(res.confidence).toBe("low");
+      expect(res.aiLikelihood).toBe(50);
+      expect(res.evidenceSignals.every((s) => s.scoreContribution === 0)).toBe(true);
+    });
+
+    it("does not circularly fall back to initialVerdict when signal assessment is missing", () => {
+      const res = aggregateEvidenceSignals(
+        [
+          {
+            category: "general",
+            signal: "Color palette balance",
+            strength: "medium",
+            explanation: "Warm orange and cool blue color contrast.",
+          },
