@@ -1271,3 +1271,58 @@ export function analyzeDecodedPixels(input: PixelAnalysisInput): ComputedPixelMe
       ],
       provenance: noiseResidualMetrics.status === "measured" ? "derived" : "unavailable",
     },
+    {
+      name: "sensor_prnu_fingerprint",
+      version: METRIC_ENGINE_VERSION,
+      method: "Photo Response Non-Uniformity (PRNU) sensor noise extraction",
+      inputRepresentation: "Not executed",
+      preprocessing: "None",
+      computedAt,
+      value: null,
+      applicability: "not_measured",
+      applicabilityReason: applicability["sensor_prnu_fingerprint"]!.reason,
+      limitations: ["Requires reference sensor frames from the candidate camera."],
+      provenance: "unavailable",
+    },
+  ];
+
+  return {
+    r: channelStats.r,
+    g: channelStats.g,
+    b: channelStats.b,
+    luminanceEntropy: channelStats.luminanceEntropy,
+    dynamicRange,
+    clippedBlackRatio,
+    clippedWhiteRatio,
+    hasMeaningfulTransparency: channelStats.hasMeaningfulTransparency,
+    transparentPixelRatio: channelStats.transparentPixelRatio,
+    laplacianVariance: laplacian?.variance ?? null,
+    laplacianStdDev: laplacian?.stdDev ?? null,
+    laplacianMeanAbsEnergy: laplacian?.meanAbsEnergy ?? null,
+    edgeDensity: edges?.edgeDensity ?? null,
+    axisAlignedEdgeRatio: edges?.axisAlignedEdgeRatio ?? null,
+    flatBlockRatio,
+    quantizedColorCount: channelStats.quantizedColorCount,
+    highLuminanceRatio: channelStats.highLuminanceRatio,
+    nearBinaryRatio: channelStats.nearBinaryRatio,
+    modality,
+    applicability,
+    anomalyDetection,
+    spectralMetrics,
+    noiseResidualMetrics,
+    provenanceRecords,
+  };
+}
+
+export function buildUncalibratedScoreSemantics(): ScoreSemantics {
+  return {
+    kind: "uncalibrated_heuristic_index",
+    calibrationStatus: "uncalibrated",
+    calibrationDatasetSize: 0,
+    range: [0, 100],
+    humanProbabilitySupported: false,
+    explanation:
+      "This index (0-100) aggregates correlation-dampened qualitative visual cues around a neutral 50 baseline. It is an uncalibrated heuristic indicator, not a statistically calibrated probability of AI or human authorship.",
+    calibrationHookReady: true,
+  };
+}
