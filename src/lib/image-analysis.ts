@@ -14,6 +14,104 @@ export type AnalysisStatus =
   | "FAILED_UNSUPPORTED_INPUT"
   | "FAILED_CORRUPT_IMAGE";
 
+export type ImageContentModality =
+  | "photograph"
+  | "digital_illustration"
+  | "vector_graphic"
+  | "screenshot"
+  | "scanned_document"
+  | "mixed_media"
+  | "unknown";
+
+export type MetricApplicabilityStatus =
+  "applicable" | "partially_applicable" | "not_applicable" | "not_measured" | "insufficient_data";
+
+export interface MetricApplicabilityEntry {
+  metric: string;
+  status: MetricApplicabilityStatus;
+  reason: string;
+}
+
+export type MeasurementOrigin = "directly_measured" | "derived" | "inferred" | "unavailable";
+
+export interface MetricProvenanceRecord {
+  name: string;
+  version: string;
+  method: string;
+  inputRepresentation: string;
+  preprocessing: string;
+  computedAt: string;
+  value: number | string | boolean | null;
+  unit?: string;
+  applicability: MetricApplicabilityStatus;
+  applicabilityReason: string;
+  limitations: string[];
+  thresholds?: Record<string, number | string>;
+  provenance: MeasurementOrigin;
+}
+
+export interface ContentModalityAssessment {
+  detectedClass: ImageContentModality;
+  confidence: "low" | "medium" | "high";
+  indicators: string[];
+  rationale: string;
+}
+
+export interface DetectedAnomalyRecord {
+  id: string;
+  category:
+    | "local_laplacian_spike"
+    | "local_entropy_drop"
+    | "local_entropy_spike"
+    | "block_contrast_discontinuity";
+  location: string;
+  boundingBox: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    normalized: [number, number, number, number];
+  };
+  detectionMethod: string;
+  rawScore: number;
+  normalizedScore: number;
+  thresholdUsed: number;
+  severity: "low" | "medium" | "high";
+  confidence: "low" | "medium" | "high";
+  metricProvenance: string;
+  explanation: string;
+}
+
+export interface AnomalyDetectionReport {
+  status: "completed" | "not_applicable" | "unavailable";
+  method: string;
+  gridSize: string;
+  thresholdUsed: number;
+  totalBlocksEvaluated: number;
+  anomalyCount: number;
+  anomalies: DetectedAnomalyRecord[];
+  limitations: string[];
+  reason?: string;
+}
+
+export interface EvidenceTaxonomy {
+  directlyMeasuredCharacteristics: string[];
+  interpretativeObservations: string[];
+  potentialForensicIndicators: string[];
+  contextualObservations: string[];
+  unavailableOrUnverifiedEvidence: string[];
+}
+
+export interface ScoreSemantics {
+  kind: "uncalibrated_heuristic_index" | "calibrated_probability";
+  calibrationStatus: "uncalibrated" | "calibrated";
+  calibrationDatasetSize: number;
+  range: [number, number];
+  humanProbabilitySupported: boolean;
+  explanation: string;
+  calibrationHookReady: boolean;
+}
+
 export interface ImageFileProperties {
   filename: string;
   fileSize: number;
@@ -23,14 +121,17 @@ export interface ImageFileProperties {
   height: number;
   aspectRatio: string;
   megapixels: number;
-  colorSpace?: string;
-  hasAlpha?: boolean;
-  isProgressive?: boolean;
-  hasExif?: boolean;
-  orientation?: number | null;
-  channels?: number;
-  depth?: string;
-  sha256Hash?: string;
+  colorSpace?: string | undefined;
+  colorProfile?: string | null | undefined;
+  hasAlpha?: boolean | undefined;
+  hasMeaningfulTransparency?: boolean | undefined;
+  transparentPixelRatio?: number | undefined;
+  isProgressive?: boolean | undefined;
+  hasExif?: boolean | undefined;
+  orientation?: number | null | undefined;
+  channels?: number | undefined;
+  depth?: string | undefined;
+  sha256Hash?: string | undefined;
 }
 
 export interface ImageQualityMetrics {
@@ -50,15 +151,46 @@ export interface ImageStructuralMetrics {
   decompressionBombCheck?: string;
   channelStats?:
     | {
-        r: { mean: number; stdev: number };
-        g: { mean: number; stdev: number };
-        b: { mean: number; stdev: number };
+        r: { mean: number; stdev: number; entropy?: number };
+        g: { mean: number; stdev: number; entropy?: number };
+        b: { mean: number; stdev: number; entropy?: number };
       }
     | undefined;
   entropy?: number | undefined;
+  luminanceEntropy?: number | undefined;
+  laplacianVariance?: number | undefined;
+  laplacianStdDev?: number | undefined;
+  edgeDensity?: number | undefined;
+  axisAlignedEdgeRatio?: number | undefined;
+  flatBlockRatio?: number | undefined;
+  quantizedColorCount?: number | undefined;
+  highLuminanceRatio?: number | undefined;
+  histogramStats?:
+    | {
+        dynamicRange: number;
+        clippedBlackRatio: number;
+        clippedWhiteRatio: number;
+      }
+    | undefined;
   noiseEstimate?: string | undefined;
   perceptualHash?: string | undefined;
   frequencyDomainIndicators: string;
+  frequencyDomainStatus?: "measured" | "not_measured" | undefined;
+  spectralMetrics?:
+    | {
+        highFreqEnergyRatio: number | null;
+        spectralRollOff: number | null;
+        azimuthalPeakRatio: number | null;
+        patchSize: number;
+      }
+    | undefined;
+  noiseResidualMetrics?:
+    | {
+        residualVariance: number | null;
+        residualStdDev: number | null;
+        residualKurtosis: number | null;
+      }
+    | undefined;
   localConsistencyIndicators: string;
 }
 
@@ -108,6 +240,14 @@ export interface ImageEvidenceSignal {
   explanation: string;
   location?: string | null | undefined;
   correlationGroup?: string | undefined;
+  applicability?: MetricApplicabilityStatus | undefined;
+  applicabilityReason?: string | undefined;
+  evidenceClass?:
+    | "potential_forensic_indicator"
+    | "contextual_observation"
+    | "interpretative_observation"
+    | "not_applicable"
+    | undefined;
 }
 
 export type ImageDetectionVerdict =
@@ -176,17 +316,28 @@ export interface ImageSignalAggregation {
   rawAiScore: number;
   dampeningApplied: boolean;
   dampeningReason?: string | undefined;
+  applicableSignalCount?: number | undefined;
+  ignoredInapplicableCount?: number | undefined;
+  independentGroupsCount?: number | undefined;
+  confidenceBasis?: string | undefined;
+  scoreSemantics?: ScoreSemantics | undefined;
 }
 
 export interface ImageAnalysisResult {
   modality: "image";
   analysisStatus: AnalysisStatus;
   verdict: ImageDetectionVerdict;
-  ai_likelihood: number; // 0 - 100 ("AI likelihood index")
+  ai_likelihood: number; // 0 - 100 uncalibrated heuristic index (not a calibrated probability)
   aiLikelihood?: number | undefined; // V2 camelCase alias
   confidence: "low" | "medium" | "high";
   evidenceQuality: EvidenceQuality;
   summary: string;
+  contentModality?: ContentModalityAssessment | undefined;
+  metricApplicability?: Record<string, MetricApplicabilityEntry> | undefined;
+  measuredMetrics?: MetricProvenanceRecord[] | undefined;
+  anomalyDetection?: AnomalyDetectionReport | undefined;
+  evidenceTaxonomy?: EvidenceTaxonomy | undefined;
+  scoreSemantics?: ScoreSemantics | undefined;
   fileProperties: ImageFileProperties;
   qualityMetrics: ImageQualityMetrics;
   structuralMetrics?: ImageStructuralMetrics | undefined;
