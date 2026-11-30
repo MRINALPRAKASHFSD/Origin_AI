@@ -167,6 +167,17 @@ function TextMode() {
   );
 }
 
+function formatImageAnalysisError(error: unknown): string {
+  const message = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  if (/load failed|failed to fetch|networkerror/i.test(message)) {
+    return "Network connection was interrupted while uploading or analyzing the image. Please try again.";
+  }
+  if (error instanceof Error && error.name === "AbortError") {
+    return "Image analysis timed out or was cancelled. Please try again.";
+  }
+  return message || "Image analysis failed.";
+}
+
 function ImageMode() {
   const [file, setFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -226,28 +237,17 @@ function ImageMode() {
     setProgressStatus("Validating image binary signatures…");
 
     try {
-      // Read file to base64
       setProgressStatus("Securing image in private encrypted storage…");
-      const base64 = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => {
-          const res = reader.result as string;
-          const commaIndex = res.indexOf(",");
-          resolve(commaIndex !== -1 ? res.slice(commaIndex + 1) : res);
-        };
-        reader.onerror = () => reject(new Error("Failed to read image file"));
-        reader.readAsDataURL(file);
-      });
+      const formData = new FormData();
+      formData.append("file", file);
+      const guestToken = getGuestToken();
+      if (guestToken) {
+        formData.append("guestToken", guestToken);
+      }
 
       setProgressStatus("Conducting forensic analysis with AI Analysis Service…");
       const { id } = await runImage({
-        data: {
-          base64,
-          filename: file.name,
-          contentType: file.type,
-          size: file.size,
-          guestToken: getGuestToken(),
-        },
+        data: formData,
       });
 
       setProgressStatus("Persisting verified forensic record…");
@@ -255,7 +255,8 @@ function ImageMode() {
       toast.success("Image forensic analysis completed.");
       navigate({ to: "/scans/$id", params: { id } });
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "Image analysis failed.";
+      console.error("Image analysis submission failed:", e);
+      const msg = formatImageAnalysisError(e);
       setErr(msg);
       toast.error(msg);
       setBusy(false);
