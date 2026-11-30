@@ -837,3 +837,58 @@ export function evaluateMetricApplicability(
   return Object.fromEntries(entries.map((e) => [e.metric, e]));
 }
 
+function median(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[mid - 1]! + sorted[mid]!) / 2 : sorted[mid]!;
+}
+
+/**
+ * Reproducible computational local anomaly detector using a 4x4 grid of
+ * block Shannon entropy and discrete 3x3 Laplacian variance with Median/MAD modified z-scores.
+ */
+export function detectLocalAnomalies(
+  luminance: Float64Array,
+  width: number,
+  height: number,
+  originalWidth: number,
+  originalHeight: number,
+  applicability: MetricApplicabilityEntry,
+): AnomalyDetectionReport {
+  const method =
+    "4x4 spatial grid block Shannon entropy and discrete 3x3 Laplacian variance with Median/MAD modified z-score";
+
+  if (applicability.status === "not_applicable") {
+    return {
+      status: "not_applicable",
+      method,
+      gridSize: "4x4",
+      thresholdUsed: ANOMALY_Z_THRESHOLD,
+      totalBlocksEvaluated: 0,
+      anomalyCount: 0,
+      anomalies: [],
+      limitations: [applicability.reason],
+      reason: applicability.reason,
+    };
+  }
+
+  if (
+    applicability.status === "not_measured" ||
+    applicability.status === "insufficient_data" ||
+    width < 64 ||
+    height < 64
+  ) {
+    return {
+      status: "unavailable",
+      method,
+      gridSize: "4x4",
+      thresholdUsed: ANOMALY_Z_THRESHOLD,
+      totalBlocksEvaluated: 0,
+      anomalyCount: 0,
+      anomalies: [],
+      limitations: [applicability.reason],
+      reason: applicability.reason,
+    };
+  }
+
