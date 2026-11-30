@@ -1381,3 +1381,56 @@ export function buildEvidenceTaxonomy(params: {
       );
       continue;
     }
+
+    if (sig.assessment === "inconclusive") {
+      interpretativeObservations.push(`${sig.signal}: ${sig.explanation}`);
+    } else if (
+      sig.category === "provenance_metadata" ||
+      (sig.category === "typography" && sig.assessment === "supporting_human")
+    ) {
+      contextualObservations.push(`${sig.signal}: ${sig.explanation}`);
+    } else if (sig.strength === "high" || sig.strength === "medium") {
+      potentialForensicIndicators.push(
+        `[${sig.assessment} · ${sig.strength}] ${sig.signal}: ${sig.explanation}`,
+      );
+    } else {
+      interpretativeObservations.push(`${sig.signal}: ${sig.explanation}`);
+    }
+  }
+
+  if (params.anomalyDetection) {
+    if (params.anomalyDetection.status === "completed") {
+      if (params.anomalyDetection.anomalyCount > 0) {
+        potentialForensicIndicators.push(
+          `Computational spatial block check detected ${params.anomalyDetection.anomalyCount} local deviation(s) above z=${params.anomalyDetection.thresholdUsed}.`,
+        );
+      } else {
+        interpretativeObservations.push(
+          `Computational spatial block check evaluated ${params.anomalyDetection.totalBlocksEvaluated} grid cells with 0 deviations exceeding z=${params.anomalyDetection.thresholdUsed}.`,
+        );
+      }
+    } else {
+      unavailableOrUnverifiedEvidence.push(
+        `Local computational anomaly detection: ${params.anomalyDetection.status} — ${params.anomalyDetection.reason ?? "unavailable"}`,
+      );
+    }
+  }
+
+  for (const entry of Object.values(params.applicability ?? {})) {
+    if (
+      entry.status === "not_measured" ||
+      entry.status === "not_applicable" ||
+      entry.status === "insufficient_data"
+    ) {
+      unavailableOrUnverifiedEvidence.push(`${entry.metric} (${entry.status}): ${entry.reason}`);
+    }
+  }
+
+  return {
+    directlyMeasuredCharacteristics,
+    interpretativeObservations,
+    potentialForensicIndicators,
+    contextualObservations,
+    unavailableOrUnverifiedEvidence,
+  };
+}
