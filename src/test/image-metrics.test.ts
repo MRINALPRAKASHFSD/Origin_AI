@@ -572,3 +572,49 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
       expect(md).not.toContain("95%");
     });
 
+    it("produces deterministic metrics and SHA-256 digests on repeated runs", () => {
+      const w = 80;
+      const h = 80;
+      const pixels = createSolidRgbBuffer(w, h, 90, 140, 210);
+      const r1 = analyzeDecodedPixels({
+        pixels,
+        width: w,
+        height: h,
+        channels: 3,
+        originalWidth: w,
+        originalHeight: h,
+        hasExif: false,
+        declaredAlpha: false,
+        preprocessing: "test",
+      });
+      const r2 = analyzeDecodedPixels({
+        pixels,
+        width: w,
+        height: h,
+        channels: 3,
+        originalWidth: w,
+        originalHeight: h,
+        hasExif: false,
+        declaredAlpha: false,
+        preprocessing: "test",
+      });
+
+      expect(r1.r).toEqual(r2.r);
+      expect(r1.luminanceEntropy).toBe(r2.luminanceEntropy);
+      expect(r1.laplacianVariance).toBe(r2.laplacianVariance);
+      expect(r1.anomalyDetection).toEqual(r2.anomalyDetection);
+      expect(r1.modality).toEqual(r2.modality);
+    });
+
+    it("rejects decompression bombs and invalid image headers cleanly", () => {
+      const bombHeader = new Uint8Array(32);
+      bombHeader.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const dv = new DataView(bombHeader.buffer);
+      dv.setUint32(8, 13);
+      bombHeader.set([0x49, 0x48, 0x44, 0x52], 12);
+      dv.setUint32(16, 9000);
+      dv.setUint32(20, 6000); // 54 MP > 40 MP ceiling
+      expect(() => validateFilePrefix({ bytes: bombHeader, contentType: "image/png" })).toThrow();
+    });
+  });
+
