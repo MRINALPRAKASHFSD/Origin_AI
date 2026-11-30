@@ -1326,3 +1326,58 @@ export function buildUncalibratedScoreSemantics(): ScoreSemantics {
     calibrationHookReady: true,
   };
 }
+
+export function buildEvidenceTaxonomy(params: {
+  fileProperties: ImageFileProperties;
+  modality?: ContentModalityAssessment | undefined;
+  applicability?: Record<string, MetricApplicabilityEntry> | undefined;
+  measuredMetrics?: MetricProvenanceRecord[] | undefined;
+  anomalyDetection?: AnomalyDetectionReport | undefined;
+  evidenceSignals: Array<{
+    category: string;
+    signal: string;
+    assessment: string;
+    strength: string;
+    applicability?: MetricApplicabilityStatus | undefined;
+    applicabilityReason?: string | undefined;
+    explanation: string;
+  }>;
+}): EvidenceTaxonomy {
+  const fp = params.fileProperties;
+  const directlyMeasuredCharacteristics: string[] = [
+    `Container format: ${fp.format} (${fp.mimeType}), ${fp.width}x${fp.height} px (${fp.megapixels} MP, ${fp.aspectRatio}), ${(fp.fileSize / 1024).toFixed(1)} KB`,
+    `Color & channel structure: ${fp.channels ?? 3} channels, ${fp.depth ?? "8-bit"}, profile=${fp.colorProfile ?? fp.colorSpace ?? "untagged"}, meaningfulTransparency=${fp.hasMeaningfulTransparency ? "yes" : "no"}`,
+    ...(fp.sha256Hash ? [`SHA-256 integrity digest: ${fp.sha256Hash.slice(0, 16)}...`] : []),
+  ];
+
+  for (const m of params.measuredMetrics ?? []) {
+    if ((m.provenance === "directly_measured" || m.provenance === "derived") && m.value !== null) {
+      directlyMeasuredCharacteristics.push(
+        `${m.name}: ${m.value}${m.unit ? ` ${m.unit}` : ""} (${m.provenance})`,
+      );
+    }
+  }
+
+  const interpretativeObservations: string[] = [];
+  const potentialForensicIndicators: string[] = [];
+  const contextualObservations: string[] = [];
+  const unavailableOrUnverifiedEvidence: string[] = [];
+
+  if (params.modality) {
+    contextualObservations.push(
+      `Classified content modality: ${params.modality.detectedClass} (confidence: ${params.modality.confidence}) — ${params.modality.rationale}`,
+    );
+  }
+  contextualObservations.push(
+    fp.hasExif
+      ? "Embedded EXIF header present (note: metadata can be edited or stripped and does not prove capture origin)."
+      : "No embedded EXIF header present (common after social media re-encoding or graphic export; not evidence of AI generation).",
+  );
+
+  for (const sig of params.evidenceSignals) {
+    if (sig.applicability === "not_applicable" || sig.applicability === "not_measured") {
+      unavailableOrUnverifiedEvidence.push(
+        `${sig.signal} [${sig.category}]: excluded (${sig.applicability}) — ${sig.applicabilityReason ?? "not applicable to detected modality"}`,
+      );
+      continue;
+    }
