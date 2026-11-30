@@ -370,3 +370,43 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
       const report1 = detectLocalAnomalies(smooth, w, h, w, h, app["local_anomaly_detection"]!);
       const report2 = detectLocalAnomalies(smooth, w, h, w, h, app["local_anomaly_detection"]!);
 
+      expect(report1.status).toBe("completed");
+      expect(report1.totalBlocksEvaluated).toBe(16);
+      expect(report1.anomalyCount).toBe(0);
+      expect(report1.anomalies).toEqual([]);
+      // Deterministic reproducibility
+      expect(report1).toEqual(report2);
+    });
+
+    it("detects reproducible spatial Laplacian outlier block with full provenance and bounding box", () => {
+      const w = 128;
+      const h = 128;
+      const grid = new Float64Array(w * h).fill(120);
+      // Inject strong high-frequency checkerboard exclusively in Row 2, Col 3 (x: 64..95, y: 32..63)
+      for (let y = 34; y < 62; y += 1) {
+        for (let x = 66; x < 94; x += 1) {
+          grid[y * w + x] = (x + y) % 2 === 0 ? 20 : 230;
+        }
+      }
+
+      const app = evaluateMetricApplicability("photograph", {
+        hasExif: false,
+        hasPixelAccess: true,
+        width: w,
+        height: h,
+        edgeDensity: 0.08,
+      });
+      const report = detectLocalAnomalies(grid, w, h, 256, 256, app["local_anomaly_detection"]!);
+
+      expect(report.status).toBe("completed");
+      expect(report.thresholdUsed).toBe(ANOMALY_Z_THRESHOLD);
+      expect(report.anomalyCount).toBe(1);
+      const anom = report.anomalies[0]!;
+      expect(anom.id).toBe("ANOM-LAP-R2C3");
+      expect(anom.category).toBe("local_laplacian_spike");
+      expect(anom.normalizedScore).toBeGreaterThanOrEqual(ANOMALY_Z_THRESHOLD);
+      expect(anom.metricProvenance).toBe("derived:laplacian_spatial_variance");
+      expect(anom.boundingBox.x).toBe(128);
+      expect(anom.boundingBox.y).toBe(64);
+    });
+
