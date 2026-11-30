@@ -168,3 +168,35 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
     });
   });
 
+  describe("Modality classification across representative image fixtures", () => {
+    it("classifies flat vector-style graphics and transparent logos as vector_graphic", async () => {
+      const w = 128;
+      const h = 128;
+      const buf = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y += 1) {
+        for (let x = 0; x < w; x += 1) {
+          const i = (y * w + x) * 4;
+          const inCircle = (x - 64) ** 2 + (y - 64) ** 2 <= 40 ** 2;
+          buf[i] = inCircle ? 255 : 0;
+          buf[i + 1] = inCircle ? 200 : 0;
+          buf[i + 2] = inCircle ? 40 : 0;
+          buf[i + 3] = inCircle ? 255 : 0;
+        }
+      }
+      const logoPng = await sharp(buf, { raw: { width: w, height: h, channels: 4 } })
+        .png()
+        .toBuffer();
+
+      const norm = await inspectAndNormalizeImage({
+        imageBytes: new Uint8Array(logoPng),
+        claimedMimeType: "image/png",
+        filename: "brand-logo.png",
+      });
+      expect(norm.contentModality?.detectedClass).toBe("vector_graphic");
+      expect(norm.metricApplicability?.["optical_focus_dof"]?.status).toBe("not_applicable");
+      expect(norm.metricApplicability?.["sensor_noise_profile"]?.status).toBe("not_applicable");
+      expect(norm.metricApplicability?.["lighting_shadow_physics"]?.status).toBe("not_applicable");
+      expect(norm.metricApplicability?.["local_anomaly_detection"]?.status).toBe("not_applicable");
+      expect(norm.anomalyDetection?.status).toBe("not_applicable");
+    });
+
