@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type {
+  AnomalyDetectionReport,
+  ContentModalityAssessment,
   ImageAnalysisResult,
   ImageFileProperties,
   ImageQualityMetrics,
@@ -9,11 +11,15 @@ import type {
   ImageFinding,
   EvidenceQuality,
   ImageDetectionVerdict,
+  MetricApplicabilityEntry,
+  MetricApplicabilityStatus,
+  MetricProvenanceRecord,
   SignalCategory,
   EvidenceAssessment,
   SignalStrength,
   ImageSignalAggregation,
 } from "./image-analysis";
+import { buildEvidenceTaxonomy, buildUncalibratedScoreSemantics } from "./image-metrics";
 
 export const RawEvidenceSignalSchema = z.object({
   category: z
@@ -69,10 +75,17 @@ export const RawEvidenceSignalSchema = z.object({
       return "medium" as const;
     })
     .default("medium"),
-  scoreContribution: z.number().optional(),
+  scoreContribution: z
+    .number()
+    .nullish()
+    .transform((v) => (typeof v === "number" ? v : undefined)),
   explanation: z.string().min(1).max(1500).optional(),
   observation: z.string().min(1).max(1500).optional(),
-  location: z.string().max(200).optional().default("Global scene"),
+  location: z
+    .string()
+    .max(200)
+    .nullish()
+    .transform((v) => (typeof v === "string" && v.trim() ? v.trim() : "Global scene")),
   severity: z
     .string()
     .optional()
@@ -113,7 +126,11 @@ export const RawForensicSignalSchema = z.object({
     ),
   title: z.string().min(1).max(180),
   observation: z.string().min(1).max(1500),
-  location: z.string().max(200).optional().default("Global scene"),
+  location: z
+    .string()
+    .max(200)
+    .nullish()
+    .transform((v) => (typeof v === "string" && v.trim() ? v.trim() : "Global scene")),
   severity: z
     .string()
     .transform((v) => v.toUpperCase().trim())
@@ -162,7 +179,7 @@ export const RawImageAnalysisSchema = z.object({
     ),
   aiLikelihood: z
     .number()
-    .optional()
+    .nullish()
     .transform((val) =>
       typeof val === "number"
         ? val > 0 && val <= 1.0
@@ -172,7 +189,7 @@ export const RawImageAnalysisSchema = z.object({
     ),
   ai_likelihood: z
     .number()
-    .optional()
+    .nullish()
     .transform((val) =>
       typeof val === "number"
         ? val > 0 && val <= 1.0
@@ -186,27 +203,52 @@ export const RawImageAnalysisSchema = z.object({
     .pipe(z.enum(["low", "medium", "high"])),
   evidenceQuality: z
     .string()
-    .optional()
-    .default("GOOD")
-    .transform((v) => v.toUpperCase().trim())
+    .nullish()
+    .transform((v) => (typeof v === "string" && v.trim() ? v.toUpperCase().trim() : "GOOD"))
     .pipe(z.enum(["INSUFFICIENT", "LIMITED", "GOOD", "STRONG"]).catch("LIMITED")),
   summary: z.string().min(10).max(3000),
-  evidenceSignals: z.array(RawEvidenceSignalSchema).optional().default([]),
-  signals: z.array(RawForensicSignalSchema).optional().default([]),
-  findings: z.array(ImageFindingSchema).optional().default([]),
-  regions: z.array(ImageRegionFindingSchema).optional().default([]),
-  supportingEvidence: z.array(z.string().max(1000)).default([]),
-  contradictoryEvidence: z.array(z.string().max(1000)).default([]),
-  limitations: z.array(z.string().max(1000)).default([]),
-  abstentionReason: z.string().max(1000).optional(),
+  evidenceSignals: z
+    .array(RawEvidenceSignalSchema)
+    .nullish()
+    .transform((v) => v ?? []),
+  signals: z
+    .array(RawForensicSignalSchema)
+    .nullish()
+    .transform((v) => v ?? []),
+  findings: z
+    .array(ImageFindingSchema)
+    .nullish()
+    .transform((v) => v ?? []),
+  regions: z
+    .array(ImageRegionFindingSchema)
+    .nullish()
+    .transform((v) => v ?? []),
+  supportingEvidence: z
+    .array(z.string().max(1000))
+    .nullish()
+    .transform((v) => v ?? []),
+  contradictoryEvidence: z
+    .array(z.string().max(1000))
+    .nullish()
+    .transform((v) => v ?? []),
+  limitations: z
+    .array(z.string().max(1000))
+    .nullish()
+    .transform((v) => v ?? []),
+  abstentionReason: z
+    .string()
+    .max(1000)
+    .nullish()
+    .transform((v) => (typeof v === "string" && v.trim() ? v.trim() : undefined)),
   quality: z
     .object({
-      compressionIndicators: z.string().default("Standard compression characteristics observed."),
-      noiseIndicators: z.string().default("Spatial noise profile evaluated."),
-      sharpnessBlur: z.string().default("Optical depth-of-field and edge sharpness evaluated."),
-      visualConsistency: z.string().default("Global illumination consistency evaluated."),
+      compressionIndicators: z.string().default("Evaluated from container encoding markers."),
+      noiseIndicators: z.string().default("Not evaluated as isolated sensor noise."),
+      sharpnessBlur: z.string().default("Not evaluated."),
+      visualConsistency: z.string().default("Qualitative global coherence evaluated."),
     })
-    .optional(),
+    .nullish()
+    .transform((v) => v ?? undefined),
   forensics: z
     .object({
       syntheticGeneration: z
@@ -229,26 +271,62 @@ export const RawImageAnalysisSchema = z.object({
           indicators: z.array(z.string()).default([]),
         })
         .default({ detected: false, indicators: [] }),
-      edgeConsistency: z.string().default("Coherent edge transitions across boundaries."),
-      textureConsistency: z.string().default("Natural frequency distribution across surfaces."),
+      edgeConsistency: z.string().default("Qualitative edge evaluation not provided."),
+      textureConsistency: z.string().default("Qualitative texture evaluation not provided."),
       lightingShadowConsistency: z
         .string()
-        .default("Directional illumination corresponds with cast shadows."),
-      geometryPerspective: z
-        .string()
-        .default("Vanishing points and perspective alignment verified."),
-      repeatedPatterns: z
-        .string()
-        .default("No anomalous tiling or duplicate feature motifs detected."),
+        .default("Qualitative lighting/shadow evaluation not provided."),
+      geometryPerspective: z.string().default("Qualitative geometry evaluation not provided."),
+      repeatedPatterns: z.string().default("No repetitive tiling reported."),
     })
     .optional(),
   metadataObservations: z.array(z.string()).default([]),
 });
 
+function resolveSignalApplicability(
+  category: SignalCategory,
+  signalText: string,
+  applicabilityMap?: Record<string, MetricApplicabilityEntry>,
+): { status: MetricApplicabilityStatus; reason?: string } {
+  if (!applicabilityMap) return { status: "applicable" };
+
+  let key: string | undefined;
+  if (category === "lighting") key = "lighting_shadow_physics";
+  else if (category === "geometry") key = "perspective_geometry";
+  else if (category === "anatomy") key = "anatomy_proportions";
+  else if (category === "typography") key = "typography_glyphs";
+  else if (category === "texture_pixel") {
+    key = /sensor|iso|bayer|grain|prnu/i.test(signalText)
+      ? "sensor_noise_profile"
+      : "laplacian_spatial_variance";
+  }
+
+  if (!key || !applicabilityMap[key]) return { status: "applicable" };
+  return {
+    status: applicabilityMap[key]!.status,
+    reason: applicabilityMap[key]!.reason,
+  };
+}
+
+function resolveCorrelationGroup(category: SignalCategory, signalText: string): string {
+  if (category === "lighting") return "photometric";
+  if (
+    category === "geometry" ||
+    /perspective|vanishing|boundary|edge continuity|structural consistency/i.test(signalText)
+  ) {
+    return "geometric";
+  }
+  if (category === "texture_pixel") return "surface_texture";
+  if (category === "anatomy" || category === "scene_semantics") return "semantic_anatomy";
+  if (category === "typography") return "typography";
+  if (category === "provenance_metadata") return "provenance";
+  return "general";
+}
+
 /**
  * Deterministically aggregates multiple forensic evidence signals into
- * a calibrated AI Likelihood Index (0-100) and decides whether to abstain.
- * Avoids double-counting highly correlated signals (e.g. lighting + shadows + reflections).
+ * an uncalibrated heuristic AI-Likelihood Index (0-100) and decides whether to abstain.
+ * Applies modality-aware applicability gating and correlation dampening across shared clusters.
  */
 export function aggregateEvidenceSignals(
   inputSignals: Array<{
@@ -259,7 +337,11 @@ export function aggregateEvidenceSignals(
     explanation: string;
     location?: string | null | undefined;
   }>,
-  initialVerdict: string,
+  _initialVerdict: string,
+  context?: {
+    modality?: ContentModalityAssessment | undefined;
+    applicability?: Record<string, MetricApplicabilityEntry> | undefined;
+  },
 ): {
   evidenceSignals: ImageEvidenceSignal[];
   aiLikelihood: number;
@@ -269,10 +351,10 @@ export function aggregateEvidenceSignals(
   aggregation: ImageSignalAggregation;
   abstentionReason?: string | undefined;
 } {
-  let photometricSeen = 0;
-  let geometricSeen = 0;
+  const groupCounts: Record<string, number> = {};
+  const independentGroups = new Set<string>();
   let dampeningApplied = false;
-  const dampeningReasons: string[] = [];
+  const dampeningReasons = new Set<string>();
 
   const evidenceSignals: ImageEvidenceSignal[] = [];
   let supportingAiCount = 0;
@@ -280,14 +362,18 @@ export function aggregateEvidenceSignals(
   let inconclusiveCount = 0;
   let strongAiIndicators = 0;
   let strongHumanIndicators = 0;
+  let ignoredInapplicableCount = 0;
 
   let totalScoreDelta = 0;
 
   for (const item of inputSignals) {
-    // 1. Determine assessment
+    const signalText = `${item.explanation} ${item.signal}`;
+    const app = resolveSignalApplicability(item.category, signalText, context?.applicability);
+
+    // 1. Determine assessment without circular fallback to initialVerdict
     let assessment: EvidenceAssessment = item.assessment ?? "inconclusive";
     if (!item.assessment) {
-      const lowerExpl = (item.explanation + " " + item.signal).toLowerCase();
+      const lowerExpl = signalText.toLowerCase();
       if (
         lowerExpl.includes("synthetic") ||
         lowerExpl.includes("generative") ||
@@ -308,56 +394,91 @@ export function aggregateEvidenceSignals(
       ) {
         assessment = "supporting_human";
       } else {
-        assessment = initialVerdict.includes("ai")
-          ? "supporting_ai"
-          : initialVerdict.includes("human")
-            ? "supporting_human"
-            : "inconclusive";
+        assessment = "inconclusive";
       }
     }
 
-    // 2. Correlation dampening check
+    // 2. Modality-aware gating: inapplicable or unmeasured signals contribute 0
+    if (app.status === "not_applicable" || app.status === "not_measured") {
+      ignoredInapplicableCount += 1;
+      inconclusiveCount += 1;
+      evidenceSignals.push({
+        category: item.category,
+        signal: item.signal,
+        assessment: "inconclusive",
+        strength: item.strength,
+        scoreContribution: 0,
+        explanation: item.explanation,
+        location: item.location ?? "Global scene",
+        applicability: app.status,
+        applicabilityReason: app.reason,
+        evidenceClass: "not_applicable",
+      });
+      continue;
+    }
+
+    // 3. Correlation group dampening
+    const group = resolveCorrelationGroup(item.category, signalText);
     let dampFactor = 1.0;
-    if (item.category === "lighting") {
-      photometricSeen += 1;
-      if (photometricSeen > 1) {
+    let appliedCorrelationGroup: string | undefined;
+
+    if (assessment !== "inconclusive" && group !== "general") {
+      groupCounts[group] = (groupCounts[group] ?? 0) + 1;
+      if (groupCounts[group]! > 1) {
         dampFactor = 0.5;
         dampeningApplied = true;
-        dampeningReasons.push(
-          "Photometric / lighting cluster dampening applied to prevent over-weighting.",
-        );
+        appliedCorrelationGroup = group;
+        if (group === "photometric") {
+          dampeningReasons.add(
+            "Photometric / lighting cluster dampening applied to prevent over-weighting.",
+          );
+        } else if (group === "geometric") {
+          dampeningReasons.add("Geometric / structural cluster dampening applied.");
+        } else {
+          dampeningReasons.add(
+            `Correlated cluster dampening (${group}) applied to prevent double-counting.`,
+          );
+        }
       }
-    } else if (item.category === "geometry") {
-      geometricSeen += 1;
-      if (geometricSeen > 1) {
-        dampFactor = 0.5;
-        dampeningApplied = true;
-        dampeningReasons.push("Geometric / perspective cluster dampening applied.");
+      if (app.status === "partially_applicable") {
+        dampFactor *= 0.5;
       }
     }
 
-    // 3. Base points by strength
+    // 4. Base points by strength
     let basePoints = item.strength === "high" ? 16 : item.strength === "medium" ? 10 : 4;
 
-    // Correct text is not sufficient proof of human origin
-    if (item.category === "typography" && assessment === "supporting_human") {
+    // Correct text or ordinary metadata never proves authorship
+    if (item.category === "provenance_metadata") {
+      basePoints = 0;
+    } else if (item.category === "typography" && assessment === "supporting_human") {
       basePoints = Math.min(basePoints, 4);
     }
 
     let scoreContribution = 0;
-    if (assessment === "supporting_ai") {
+    if (basePoints === 0 || assessment === "inconclusive") {
+      inconclusiveCount += 1;
+    } else if (assessment === "supporting_ai") {
       supportingAiCount += 1;
-      if (item.strength === "high") strongAiIndicators += 1;
+      if (item.strength === "high" && app.status === "applicable") strongAiIndicators += 1;
+      independentGroups.add(group);
       scoreContribution = Math.round(basePoints * dampFactor);
       totalScoreDelta += scoreContribution;
     } else if (assessment === "supporting_human") {
       supportingHumanCount += 1;
-      if (item.strength === "high") strongHumanIndicators += 1;
+      if (item.strength === "high" && app.status === "applicable") strongHumanIndicators += 1;
+      independentGroups.add(group);
       scoreContribution = -Math.round(basePoints * dampFactor);
       totalScoreDelta += scoreContribution;
-    } else {
-      inconclusiveCount += 1;
     }
+
+    const evidenceClass =
+      assessment === "inconclusive"
+        ? "interpretative_observation"
+        : item.category === "provenance_metadata" ||
+            (item.category === "typography" && assessment === "supporting_human")
+          ? "contextual_observation"
+          : "potential_forensic_indicator";
 
     evidenceSignals.push({
       category: item.category,
@@ -367,23 +488,27 @@ export function aggregateEvidenceSignals(
       scoreContribution,
       explanation: item.explanation,
       location: item.location ?? "Global scene",
-      correlationGroup:
-        dampFactor < 1.0 ? (item.category === "lighting" ? "photometric" : "geometric") : undefined,
+      correlationGroup: appliedCorrelationGroup,
+      applicability: app.status,
+      applicabilityReason: app.reason,
+      evidenceClass,
     });
   }
 
-  // 4. Calculate raw score around neutral 50
-  const rawAiScore = Math.min(99, Math.max(1, 50 + totalScoreDelta));
+  // 5. Bounded uncalibrated raw heuristic score around neutral 50
+  const rawAiScore = Math.min(95, Math.max(5, 50 + totalScoreDelta));
 
-  // 5. Evidence Quality categorization
+  // 6. Evidence Quality categorization
   let evidenceQuality: EvidenceQuality = "LIMITED";
   const decisiveCount = supportingAiCount + supportingHumanCount;
+  const independentGroupsCount = independentGroups.size;
   if (decisiveCount === 0) {
     evidenceQuality = "INSUFFICIENT";
   } else if (
-    strongAiIndicators >= 2 ||
-    strongHumanIndicators >= 2 ||
-    (decisiveCount >= 3 && (strongAiIndicators >= 1 || strongHumanIndicators >= 1))
+    independentGroupsCount >= 2 &&
+    (strongAiIndicators >= 2 ||
+      strongHumanIndicators >= 2 ||
+      (decisiveCount >= 3 && (strongAiIndicators >= 1 || strongHumanIndicators >= 1)))
   ) {
     evidenceQuality = "STRONG";
   } else if (decisiveCount >= 2) {
@@ -392,11 +517,12 @@ export function aggregateEvidenceSignals(
     evidenceQuality = "LIMITED";
   }
 
-  // 6. Decision & Abstention Engine
+  // 7. Decision, Confidence & Abstention Engine (uncalibrated heuristic semantics)
   let verdict: ImageDetectionVerdict;
   let confidence: "low" | "medium" | "high";
   let aiLikelihood: number;
   let abstentionReason: string | undefined;
+  let confidenceBasis: string;
 
   // Case A: Insufficient evidence
   if (evidenceQuality === "INSUFFICIENT" || decisiveCount === 0) {
@@ -404,16 +530,17 @@ export function aggregateEvidenceSignals(
     confidence = "low";
     aiLikelihood = 50;
     abstentionReason =
-      "Insufficient decisive visual evidence to establish an AI or Human classification. Independent signals do not meet minimum convergence requirements.";
+      "Insufficient decisive applicable visual evidence to establish an AI or Human classification. Independent signals do not meet minimum convergence requirements.";
+    confidenceBasis = "Low confidence: zero decisive applicable evidence signals.";
   }
   // Case B: Contradictory evidence (both strong AI and strong Human indicators)
   else if (strongAiIndicators >= 1 && strongHumanIndicators >= 1) {
-    confidence = "low"; // Reduced confidence due to contradictory indicators
+    confidence = "low";
     if (Math.abs(rawAiScore - 50) < 18) {
       verdict = "inconclusive";
       aiLikelihood = rawAiScore;
       abstentionReason =
-        "Contradictory visual evidence: both high-confidence synthetic generative indicators and authentic optical markers are detected simultaneously.";
+        "Contradictory visual evidence: both high-strength synthetic indicators and authentic capture cues are detected simultaneously.";
     } else if (rawAiScore >= 65) {
       verdict = "likely_ai_generated";
       aiLikelihood = Math.min(95, Math.max(65, rawAiScore));
@@ -427,38 +554,45 @@ export function aggregateEvidenceSignals(
       aiLikelihood = rawAiScore;
       abstentionReason = "Balanced contradictory signals prevent decisive classification.";
     }
+    confidenceBasis =
+      "Low confidence: contradictory high-strength signals present; uncalibrated heuristic index.";
   }
-  // Case C: Strong AI evidence convergence
-  else if (
-    rawAiScore >= 60 &&
-    (supportingAiCount >= 2 ||
-      (supportingAiCount >= 1 && initialVerdict.toLowerCase().includes("ai")))
-  ) {
+  // Case C: Convergent AI indicators (require >= 2 supporting signals; never rely on single isolated metric)
+  else if (rawAiScore >= 60 && supportingAiCount >= 2) {
     verdict = "likely_ai_generated";
-    confidence = strongAiIndicators >= 1 ? "high" : "medium";
-    aiLikelihood = Math.min(99, Math.max(60, rawAiScore));
+    confidence =
+      evidenceQuality === "STRONG" && independentGroupsCount >= 2 && strongAiIndicators >= 1
+        ? "high"
+        : "medium";
+    aiLikelihood = Math.min(95, Math.max(60, rawAiScore));
     abstentionReason = undefined;
+    confidenceBasis = `Uncalibrated analytical agreement across ${supportingAiCount} signal(s) in ${independentGroupsCount} evidence group(s); not an empirically calibrated probability.`;
   }
-  // Case D: Strong Human evidence convergence
-  else if (
-    rawAiScore <= 40 &&
-    (supportingHumanCount >= 2 ||
-      (supportingHumanCount >= 1 && initialVerdict.toLowerCase().includes("human")))
-  ) {
+  // Case D: Convergent Human indicators (require >= 2 supporting signals)
+  else if (rawAiScore <= 40 && supportingHumanCount >= 2) {
     verdict = "likely_human_created";
-    confidence = strongHumanIndicators >= 1 ? "high" : "medium";
-    aiLikelihood = Math.max(1, Math.min(40, rawAiScore));
+    confidence =
+      evidenceQuality === "STRONG" && independentGroupsCount >= 2 && strongHumanIndicators >= 1
+        ? "high"
+        : "medium";
+    aiLikelihood = Math.max(5, Math.min(40, rawAiScore));
     abstentionReason = undefined;
+    confidenceBasis = `Uncalibrated analytical agreement across ${supportingHumanCount} signal(s) in ${independentGroupsCount} evidence group(s); absence of AI cues does not prove human authorship.`;
   }
-  // Case E: Moderate or ambiguous score range
+  // Case E: Moderate, single-signal, or ambiguous range -> abstain cleanly
   else {
     verdict = "inconclusive";
-    confidence = "medium";
+    confidence = "low";
     aiLikelihood = rawAiScore;
     abstentionReason =
-      "Visual signals exhibit mixed or moderate characteristics without exceeding the decisive threshold.";
+      decisiveCount < 2
+        ? "Single-signal or insufficient independent evidence; isolated indicators cannot establish authorship."
+        : "Visual signals exhibit mixed or moderate characteristics without exceeding the decisive threshold.";
+    confidenceBasis =
+      "Low confidence: insufficient multi-group convergence for decisive classification.";
   }
 
+  const scoreSemantics = buildUncalibratedScoreSemantics();
   const aggregation: ImageSignalAggregation = {
     supportingAiCount,
     supportingHumanCount,
@@ -467,7 +601,12 @@ export function aggregateEvidenceSignals(
     strongHumanIndicators,
     rawAiScore,
     dampeningApplied,
-    dampeningReason: dampeningReasons.length > 0 ? dampeningReasons.join(" ") : undefined,
+    dampeningReason: dampeningReasons.size > 0 ? Array.from(dampeningReasons).join(" ") : undefined,
+    applicableSignalCount: inputSignals.length - ignoredInapplicableCount,
+    ignoredInapplicableCount,
+    independentGroupsCount,
+    confidenceBasis,
+    scoreSemantics,
   };
 
   return {
@@ -481,10 +620,18 @@ export function aggregateEvidenceSignals(
   };
 }
 
+export interface ParseImageAnalysisContext {
+  contentModality?: ContentModalityAssessment | undefined;
+  metricApplicability?: Record<string, MetricApplicabilityEntry> | undefined;
+  measuredMetrics?: MetricProvenanceRecord[] | undefined;
+  anomalyDetection?: AnomalyDetectionReport | undefined;
+}
+
 export function parseImageAnalysisJson(
   rawJson: string,
   fileProps: ImageFileProperties,
   resolutionAssessment: string,
+  context?: ParseImageAnalysisContext,
 ): ImageAnalysisResult {
   let parsed: unknown;
   try {
@@ -642,21 +789,28 @@ export function parseImageAnalysisJson(
     }
   }
 
-  // Run the multi-signal evidence aggregation engine
-  const aggregated = aggregateEvidenceSignals(rawCandidateSignals, validated.verdict);
+  // Run the multi-signal evidence aggregation engine with modality applicability gating
+  const aggregated = aggregateEvidenceSignals(rawCandidateSignals, validated.verdict, {
+    modality: context?.contentModality,
+    applicability: context?.metricApplicability,
+  });
 
-  // If model explicitly provided an aiLikelihood and it converges with the aggregated verdict,
-  // allow fine-grained refinement; otherwise use aggregated calibrated score.
-  let finalLikelihood = aggregated.aiLikelihood;
-  const modelScore = validated.aiLikelihood ?? validated.ai_likelihood;
-  if (modelScore !== undefined && !isNaN(modelScore)) {
-    if (
-      (aggregated.verdict === "likely_ai_generated" && modelScore >= 60) ||
-      (aggregated.verdict === "likely_human_created" && modelScore <= 40)
-    ) {
-      finalLikelihood = Math.round(aggregated.aiLikelihood * 0.6 + modelScore * 0.4);
+  const finalLikelihood = aggregated.aiLikelihood;
+  const scoreSemantics = aggregated.aggregation.scoreSemantics ?? buildUncalibratedScoreSemantics();
+
+  const appMap = context?.metricApplicability;
+  const modalityLabel = context?.contentModality?.detectedClass?.replace("_", " ");
+  const naText = (key: string, fallback: string) => {
+    const entry = appMap?.[key];
+    if (!entry) return fallback;
+    if (entry.status === "not_applicable") {
+      return `Not applicable${modalityLabel ? ` for ${modalityLabel}` : ""} — ${entry.reason}`;
     }
-  }
+    if (entry.status === "not_measured" || entry.status === "insufficient_data") {
+      return `${entry.status === "not_measured" ? "Not measured" : "Insufficient data"} — ${entry.reason}`;
+    }
+    return fallback;
+  };
 
   // Legacy mappings for backwards-compatible consumers
   const legacySignals: ImageForensicSignal[] = aggregated.evidenceSignals.map((es) => ({
@@ -691,16 +845,19 @@ export function parseImageAnalysisJson(
     resolutionAssessment,
     compressionIndicators:
       validated.quality?.compressionIndicators ??
-      "Standard discrete cosine transform and Huffman compression characteristics.",
-    noiseIndicators:
+      "Evaluated from container encoding markers and header structure.",
+    noiseIndicators: naText(
+      "sensor_noise_profile",
       validated.quality?.noiseIndicators ??
-      "Spatial sensor noise profile evaluated across raster planes.",
-    sharpnessBlur:
+        "Spatial variation measured; isolated physical sensor noise requires PRNU reference.",
+    ),
+    sharpnessBlur: naText(
+      "optical_focus_dof",
       validated.quality?.sharpnessBlur ??
-      "Optical depth-of-field and edge sharpness visually evaluated.",
+        "Qualitative focus plane transition only (not a standalone authorship metric).",
+    ),
     visualConsistency:
-      validated.quality?.visualConsistency ??
-      "Global directional illumination and chromatic coherence evaluated.",
+      validated.quality?.visualConsistency ?? "Qualitative global visual coherence evaluated.",
   };
 
   const forensicIndicators: ImageForensicIndicators = {
@@ -708,7 +865,7 @@ export function parseImageAnalysisJson(
       detected: aggregated.verdict === "likely_ai_generated" || aggregated.verdict === "likely_ai",
       confidence: aggregated.confidence,
       indicators: aggregated.evidenceSignals
-        .filter((s) => s.assessment === "supporting_ai")
+        .filter((s) => s.assessment === "supporting_ai" && s.applicability !== "not_applicable")
         .map((s) => s.signal),
     },
     manipulation: validated.forensics?.manipulation ?? {
@@ -719,33 +876,44 @@ export function parseImageAnalysisJson(
     artifacts: validated.forensics?.artifacts ?? {
       detected: aggregated.verdict === "likely_ai_generated",
       indicators: aggregated.evidenceSignals
-        .filter((s) => s.category === "texture_pixel")
+        .filter((s) => s.category === "texture_pixel" && s.applicability !== "not_applicable")
         .map((s) => s.signal),
     },
     edgeConsistency:
-      validated.forensics?.edgeConsistency ?? "Coherent edge transitions across boundaries.",
+      validated.forensics?.edgeConsistency ?? "Qualitative edge transitions evaluated.",
     textureConsistency:
-      validated.forensics?.textureConsistency ??
-      "Surface frequency distribution is structurally consistent.",
-    lightingShadowConsistency:
+      validated.forensics?.textureConsistency ?? "Qualitative surface texture evaluated.",
+    lightingShadowConsistency: naText(
+      "lighting_shadow_physics",
       validated.forensics?.lightingShadowConsistency ??
-      "Directional light sources correspond logically with cast shadows.",
-    geometryPerspective:
+        "Qualitative lighting and shadow evaluation not provided.",
+    ),
+    geometryPerspective: naText(
+      "perspective_geometry",
       validated.forensics?.geometryPerspective ??
-      "Geometric perspective aligns across foreground and background elements.",
+        "Qualitative perspective geometry evaluation not provided.",
+    ),
     repeatedPatterns:
-      validated.forensics?.repeatedPatterns ??
-      "No anomalous tiling or duplicate feature motifs detected.",
+      validated.forensics?.repeatedPatterns ?? "No repetitive tiling reported in visual review.",
   };
 
-  const finalLimitations =
-    validated.limitations.length > 0
-      ? validated.limitations
-      : [
-          "Image analysis is probabilistic and based on visible visual indicators.",
-          "Compression artifacts from re-encoding may reduce detection fidelity.",
-          "Forensic visual evaluation cannot guarantee 100% certainty against adversarial synthesis.",
-        ];
+  const evidenceTaxonomy = buildEvidenceTaxonomy({
+    fileProperties: fileProps,
+    modality: context?.contentModality,
+    applicability: context?.metricApplicability,
+    measuredMetrics: context?.measuredMetrics,
+    anomalyDetection: context?.anomalyDetection,
+    evidenceSignals: aggregated.evidenceSignals,
+  });
+
+  const finalLimitations = Array.from(
+    new Set([
+      ...validated.limitations,
+      "The AI-Likelihood Index is an uncalibrated heuristic score (0-100), not a calibrated statistical probability.",
+      "Empirical detection benchmark performance has not been measured on an independently certified dataset.",
+      ...(context?.anomalyDetection?.limitations ?? []),
+    ]),
+  );
 
   return {
     modality: "image",
@@ -756,6 +924,12 @@ export function parseImageAnalysisJson(
     confidence: aggregated.confidence,
     evidenceQuality: aggregated.evidenceQuality,
     summary: validated.summary,
+    contentModality: context?.contentModality,
+    metricApplicability: context?.metricApplicability,
+    measuredMetrics: context?.measuredMetrics,
+    anomalyDetection: context?.anomalyDetection,
+    evidenceTaxonomy,
+    scoreSemantics,
     fileProperties: fileProps,
     qualityMetrics,
     forensicIndicators,
