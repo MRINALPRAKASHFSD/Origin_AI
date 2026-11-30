@@ -618,3 +618,40 @@ describe("Image Metrics & Forensic Measurement Engine", () => {
     });
   });
 
+  describe("Edge computing fallback check", () => {
+    it("computes Sobel edge density and flat block ratios accurately", () => {
+      const w = 64;
+      const h = 64;
+      const luma = new Float64Array(w * h);
+      // Left half 0, right half 200 -> 1 sharp vertical edge column
+      for (let y = 0; y < h; y += 1) {
+        for (let x = 0; x < w; x += 1) {
+          luma[y * w + x] = x < 32 ? 0 : 200;
+        }
+      }
+      const edges = computeEdgeMetrics(luma, w, h);
+      expect(edges).not.toBeNull();
+      expect(edges!.edgeDensity).toBeGreaterThan(0);
+      expect(edges!.axisAlignedEdgeRatio).toBe(1);
+
+      const flatRatio = computeFlatBlockRatio(luma, w, h, 16, 2.5);
+      // 4x4 grid of 16x16 blocks -> all blocks inside x<32 or x>=32 are flat (100% flat blocks)
+      expect(flatRatio).toBe(1);
+    });
+
+    it("classifies mixed_media cleanly when flat regions coexist with rich tones", () => {
+      const mod = classifyImageModality({
+        hasExif: false,
+        hasMeaningfulTransparency: false,
+        flatBlockRatio: 0.35,
+        quantizedColorCount: 420,
+        axisAlignedEdgeRatio: 0.25,
+        edgeDensity: 0.12,
+        highLuminanceRatio: 0.15,
+        nearBinaryRatio: 0.2,
+        laplacianVariance: 320,
+      });
+      expect(mod.detectedClass).toBe("mixed_media");
+    });
+  });
+});
