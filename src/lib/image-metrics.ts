@@ -94,3 +94,53 @@ export function computeShannonEntropy(histogram: ArrayLike<number>, totalCount: 
   return roundTo(Math.max(0, Math.min(8, entropy)), 4);
 }
 
+/**
+ * Computes exact ITU-R BT.709 luminance Y = 0.2126R + 0.7152G + 0.0722B
+ * as an unclamped Float64Array, plus channel histograms and alpha transparency stats.
+ */
+export function extractChannelAndLuminanceStats(
+  pixels: Uint8Array,
+  width: number,
+  height: number,
+  channels: 3 | 4,
+): {
+  r: ChannelHistogramResult;
+  g: ChannelHistogramResult;
+  b: ChannelHistogramResult;
+  luminance: Float64Array;
+  luminanceEntropy: number;
+  hasMeaningfulTransparency: boolean;
+  transparentPixelRatio: number;
+  highLuminanceRatio: number;
+  nearBinaryRatio: number;
+  quantizedColorCount: number;
+} {
+  const totalPixels = width * height;
+  const luminance = new Float64Array(totalPixels);
+
+  const histR = new Uint32Array(256);
+  const histG = new Uint32Array(256);
+  const histB = new Uint32Array(256);
+  const histY = new Uint32Array(256);
+
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+  let sumSqR = 0;
+  let sumSqG = 0;
+  let sumSqB = 0;
+
+  let minR = 255;
+  let minG = 255;
+  let minB = 255;
+  let maxR = 0;
+  let maxG = 0;
+  let maxB = 0;
+
+  let blackR = 0;
+  let blackG = 0;
+  let blackB = 0;
+  let whiteR = 0;
+  let whiteG = 0;
+  let whiteB = 0;
+
