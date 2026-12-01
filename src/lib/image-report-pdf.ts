@@ -456,3 +456,58 @@ export async function buildImageVerificationPdf(
     );
   }
 
+  pdf.addKeyValueRows([
+    { label: "Lighting & Shadows", value: fi?.lightingShadowConsistency ?? "Not specified." },
+    { label: "Geometry & Perspective", value: fi?.geometryPerspective ?? "Not specified." },
+    { label: "Boundary Transitions", value: fi?.edgeConsistency ?? "Not specified." },
+    { label: "Surface Textures", value: fi?.textureConsistency ?? "Not specified." },
+    { label: "Repetitive Patterns", value: fi?.repeatedPatterns ?? "None reported." },
+    {
+      label: "Manipulation Indicators",
+      value: `${fi?.manipulation?.detected ? "DETECTED" : "Not detected"} (${(fi?.manipulation?.confidence ?? "low").toUpperCase()})${fi?.manipulation?.indicators?.length ? `: ${fi.manipulation.indicators.join("; ")}` : ""}`,
+    },
+    {
+      label: "Synthetic Indicators",
+      value: `${fi?.syntheticGeneration?.detected ? "DETECTED" : "Not detected"} (${(fi?.syntheticGeneration?.confidence ?? "low").toUpperCase()})${fi?.syntheticGeneration?.indicators?.length ? `: ${fi.syntheticGeneration.indicators.join("; ")}` : ""}`,
+    },
+  ]);
+
+  if (res.supportingEvidence?.length > 0) {
+    pdf.addSubHeading("5.1 Supporting Evidence");
+    pdf.addBulletList(res.supportingEvidence);
+  }
+  if (res.contradictoryEvidence?.length > 0) {
+    pdf.addSubHeading("5.2 Contradictory / Mitigating Evidence");
+    pdf.addBulletList(res.contradictoryEvidence);
+  }
+
+  if (res.anomalyDetection) {
+    const ad = res.anomalyDetection;
+    pdf.addSubHeading("5.3 Computational Local Anomaly Detection");
+    pdf.addKeyValueRows([
+      { label: "Detection Status", value: ad.status.toUpperCase() },
+      {
+        label: "Method & Threshold",
+        value: `${ad.method} (${ad.gridSize}, |z| >= ${ad.thresholdUsed}, ${ad.totalBlocksEvaluated} blocks)`,
+      },
+      { label: "Detected Anomalies", value: String(ad.anomalyCount) },
+    ]);
+
+    if (ad.anomalies.length > 0) {
+      pdf.addTable(
+        [
+          { header: "Anomaly ID", width: 84, mono: true },
+          { header: "Region & Method", width: 130 },
+          { header: "Score / Z", width: 80, mono: true },
+          { header: "Severity", width: 64, isStatus: true },
+          { header: "Provenance & Explanation", width: 166 },
+        ],
+        ad.anomalies.map((a) => [
+          a.id,
+          `${a.location}\n(${a.category})`,
+          `${a.rawScore} / z=${a.normalizedScore}`,
+          a.severity.toUpperCase(),
+          `${a.metricProvenance}: ${a.explanation}`,
+        ]),
+      );
+    }
