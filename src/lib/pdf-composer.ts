@@ -665,3 +665,55 @@ export class PdfReportComposer {
     const pillW = Math.min(colWidth - 8, textWidth + 10);
     const pillH = 13;
 
+    this.page.drawRectangle({
+      x: cellX + 4,
+      y: cellTopY - 16,
+      width: pillW,
+      height: pillH,
+      color: bg,
+      borderColor: fg,
+      borderWidth: 0.35,
+    });
+
+    this.page.drawText(label, {
+      x: cellX + 4 + (pillW - textWidth) / 2,
+      y: cellTopY - 12,
+      size: 7,
+      font: this.fontMonoBold,
+      color: fg,
+    });
+  }
+
+  addTable(
+    columns: PdfTableColumn[],
+    rows: TableCellInput[][],
+    options?: { fontSize?: number; repeatHeader?: boolean },
+  ): void {
+    if (rows.length === 0) return;
+    const fontSize = options?.fontSize ?? 7.8;
+    const lineHeight = fontSize + 2.6;
+    const repeatHeader = options?.repeatHeader ?? true;
+
+    // Ensure at least header + 1 compact row fit before starting the table
+    this.ensureSpace(44);
+    this.drawTableHeader(columns);
+
+    for (let r = 0; r < rows.length; r += 1) {
+      const row = rows[r]!;
+      const wrappedCols = columns.map((col, idx) =>
+        this.wrapCellInput(row[idx] ?? "", col, fontSize),
+      );
+      const maxLines = Math.max(1, ...wrappedCols.map((lines) => lines.length));
+      const rowHeight = Math.max(19, maxLines * lineHeight + 10);
+
+      // Avoid splitting normal rows across pages; repeat table header cleanly
+      if (this.y - rowHeight < FOOTER_SAFE_Y && this.y < TOP_BODY_Y - 30) {
+        this.addNewPage();
+        if (repeatHeader) {
+          this.drawTableHeader(columns);
+        }
+      }
+
+      const rowTop = this.y;
+      const bg = r % 2 === 1 ? COLORS.zebraBg : rgb(1, 1, 1);
+
