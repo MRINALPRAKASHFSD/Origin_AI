@@ -154,3 +154,34 @@ export function ImageSecurityVerificationSection({
     setExpandedBoundaryIndices((prev) => ({ ...prev, [index]: !prev[index] }));
   }
 
+  function toggleAllBoundaries() {
+    if (allBoundariesExpanded) {
+      setExpandedBoundaryIndices({});
+    } else {
+      const next: Record<number, boolean> = {};
+      for (let i = 0; i < failureBoundaries.length; i += 1) {
+        next[i] = true;
+      }
+      setExpandedBoundaryIndices(next);
+    }
+  }
+
+  function resetFilters() {
+    setActiveCategory("All");
+    setSearchQuery("");
+  }
+
+  return (
+    <div className="space-y-10">
+      {/* A. PAGE HEADING & OVERALL VERIFICATION STATUS */}
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-border pb-6">
+        <div className="space-y-1.5">
+          <h2 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-foreground">
+            Security Verification
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
+            Audit verification matrix covering secret isolation, file ingestion guards, private
+            storage enforcement, authorization, and fail-closed boundary tests.
+          </p>
+        </div>
+
