@@ -355,3 +355,8 @@ describe("PDF Verification Report Exporter", () => {
       result: textResult,
     });
 
+    expect(generated.mimeType).toBe("application/pdf");
+    expect(generated.filename).toBe("origin-verification-report-abcdef12.pdf");
+    expect(Buffer.from(generated.bytes.slice(0, 5)).toString("ascii")).toBe("%PDF-");
+  });
+});
