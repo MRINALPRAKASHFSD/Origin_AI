@@ -603,3 +603,45 @@ export function ImageSecurityVerificationSection({
               </div>
             </div>
 
+            {/* MOBILE EXPANDABLE CONTROL CARDS */}
+            <div className="md:hidden space-y-3" aria-label="Security controls list">
+              {filteredControls.map((sc) => {
+                const isExpanded = Boolean(expandedControlIds[sc.id]);
+                const mobileDetailId = `${baseId}-mobile-control-${sc.id}`;
+                return (
+                  <article
+                    key={sc.id}
+                    className="rounded-lg border border-border bg-card overflow-hidden"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={mobileDetailId}
+                      onClick={() => toggleControl(sc.id)}
+                      className="w-full text-left p-4 space-y-2.5 transition-colors hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="font-mono text-xs font-semibold text-primary tabular-nums whitespace-nowrap shrink-0">
+                            {sc.id}
+                          </span>
+                          <span className="text-xs text-muted-foreground truncate">
+                            {sc.category}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <StatusIndicator status={sc.status} />
+                          <ChevronDown
+                            className={cn(
+                              "h-4 w-4 text-muted-foreground transition-transform",
+                              isExpanded && "rotate-180 text-foreground",
+                            )}
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </div>
+                      <p className="text-sm font-medium text-foreground leading-relaxed">
+                        {sc.requirement}
+                      </p>
+                    </button>
+
