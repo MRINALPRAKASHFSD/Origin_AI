@@ -633,3 +633,58 @@ export async function buildImageVerificationPdf(
     ]),
   );
 
+  pdf.addTable(
+    [
+      { header: "Telemetry Metric", width: 165, bold: true },
+      { header: "Observed Value", width: 155, mono: true },
+      { header: "Instrumentation Notes", width: 204 },
+    ],
+    [
+      [
+        "End-to-End Pipeline",
+        fmtMs(res.timings?.totalMs),
+        "Ingestion, validation, storage, inference, DB write",
+      ],
+      [
+        "Binary Header Validation",
+        fmtMs(res.timings?.validationMs),
+        "Magic bytes & dimension check",
+      ],
+      [
+        "Normalization & Metrics",
+        fmtMs(res.timings?.normalizationMs),
+        "Pixel stats, modality check, inference encoding",
+      ],
+      [
+        "Private Storage Upload",
+        fmtMs(res.timings?.uploadMs),
+        "Supabase Storage private bucket write",
+      ],
+      ["AI Service Roundtrip", fmtMs(res.timings?.inferenceMs), "Multimodal inference execution"],
+      [
+        "Database Persistence",
+        fmtMs(res.timings?.persistenceMs),
+        "Atomic PostgreSQL public.scans write",
+      ],
+    ],
+  );
+
+  // 9. LIMITATIONS, BENCHMARK STATUS & FINAL DISCLAIMER
+  pdf.addSectionHeading(
+    "9. Limitations, Unmeasured Instrumentation & Disclaimer",
+    "Honest reporting of empirical calibration status, unimplemented forensic modalities, and usage limits.",
+  );
+
+  pdf.addKeyValueRows([
+    {
+      label: "Benchmark Status",
+      value:
+        data.benchmarkMetrics?.benchmarkStatus === "MEASURED"
+          ? `MEASURED (${data.benchmarkMetrics.totalEvaluated} evaluated samples)`
+          : "NOT MEASURED — labeled multi-class benchmark evaluation dataset required (PENDING_LABELED_DATASET)",
+    },
+    {
+      label: "Unmeasured Forensics",
+      value:
+        "2D-FFT spectral decomposition (NOT MEASURED); Camera sensor PRNU fixed-pattern noise (NOT MEASURED); Hardware Security Module (HSM) capture attestation (NOT MEASURED).",
+    },
