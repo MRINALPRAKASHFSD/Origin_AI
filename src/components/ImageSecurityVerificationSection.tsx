@@ -99,3 +99,58 @@ export function ImageSecurityVerificationSection({
       if (activeCategory !== "All" && control.category !== activeCategory) {
         return false;
       }
+      if (!normalizedQuery) return true;
+      return (
+        control.id.toLowerCase().includes(normalizedQuery) ||
+        control.category.toLowerCase().includes(normalizedQuery) ||
+        control.requirement.toLowerCase().includes(normalizedQuery) ||
+        control.testPerformed.toLowerCase().includes(normalizedQuery) ||
+        control.expectedResult.toLowerCase().includes(normalizedQuery) ||
+        control.actualResult.toLowerCase().includes(normalizedQuery) ||
+        control.evidenceRef.toLowerCase().includes(normalizedQuery)
+      );
+    });
+  }, [securityControls, activeCategory, normalizedQuery]);
+
+  const isFiltered = activeCategory !== "All" || normalizedQuery.length > 0;
+  const totalAllChecks = totalControls + totalBoundaries;
+  const totalPassedChecks = passedControls + passedBoundaries;
+  const totalFailedChecks = failedControls + failedBoundaries;
+  const controlPassPercent =
+    totalControls > 0 ? Math.round((passedControls / totalControls) * 100) : 0;
+
+  const allFilteredControlsExpanded =
+    filteredControls.length > 0 && filteredControls.every((c) => Boolean(expandedControlIds[c.id]));
+
+  const allBoundariesExpanded =
+    failureBoundaries.length > 0 &&
+    failureBoundaries.every((_, idx) => Boolean(expandedBoundaryIndices[idx]));
+
+  function toggleControl(id: string) {
+    setExpandedControlIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
+
+  function toggleAllFilteredControls() {
+    if (allFilteredControlsExpanded) {
+      setExpandedControlIds((prev) => {
+        const next = { ...prev };
+        for (const c of filteredControls) {
+          delete next[c.id];
+        }
+        return next;
+      });
+    } else {
+      setExpandedControlIds((prev) => {
+        const next = { ...prev };
+        for (const c of filteredControls) {
+          next[c.id] = true;
+        }
+        return next;
+      });
+    }
+  }
+
+  function toggleBoundary(index: number) {
+    setExpandedBoundaryIndices((prev) => ({ ...prev, [index]: !prev[index] }));
+  }
+
