@@ -143,3 +143,43 @@ describe("ImageSecurityVerificationSection", () => {
     expect(screen.getByText("Showing 40 of 40 controls")).toBeInTheDocument();
   });
 
+  it("expands and collapses control verification details and failure boundary runtime traces", () => {
+    render(
+      <ImageSecurityVerificationSection
+        securityControls={VERIFIED_IMAGE_SECURITY_CONTROLS}
+        failureBoundaries={VERIFIED_IMAGE_FAILURE_BOUNDARIES}
+      />,
+    );
+
+    const sec01Toggle = screen.getByRole("button", {
+      name: "Expand verification details for SEC-IMG-01",
+    });
+    expect(sec01Toggle).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByText("Inference credentials accessed only within server functions"),
+    ).toBeNull();
+
+    fireEvent.click(sec01Toggle);
+    expect(
+      screen.getByRole("button", { name: "Collapse verification details for SEC-IMG-01" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(
+      screen.getAllByText("Inference credentials accessed only within server functions").length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("src/lib/image-gateway.ts").length).toBeGreaterThanOrEqual(1);
+
+    // Expand all / Collapse all controls
+    fireEvent.click(screen.getByRole("button", { name: "Expand all details" }));
+    expect(screen.getByRole("button", { name: "Collapse all details" })).toBeInTheDocument();
+
+    // Negative boundary trace expansion
+    const traceButtons = screen.getAllByRole("button", { name: "Runtime trace" });
+    expect(traceButtons.length).toBe(VERIFIED_IMAGE_FAILURE_BOUNDARIES.length);
+    fireEvent.click(traceButtons[0]!);
+    expect(
+      screen.getByText(VERIFIED_IMAGE_FAILURE_BOUNDARIES[0]!.actualBehavior),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all traces" }));
+    expect(screen.getByRole("button", { name: "Hide all traces" })).toBeInTheDocument();
+  });
