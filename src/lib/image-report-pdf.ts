@@ -41,3 +41,52 @@ export async function buildImageVerificationPdf(
   const passedBoundaries = data.failureBoundaries.filter((b) => b.status === "PASS").length;
   const categoryCount = new Set(data.securityControls.map((c) => c.category)).size;
 
+  // COVER HEADER & METADATA STRIP
+  pdf.addCoverHeader({
+    brandName: BRAND.name,
+    reportTitle: "Image Forensic Verification & Security Audit Report",
+    subtitle:
+      "Multimodal visual forensics, pixel telemetry, security control matrix, and boundary verification.",
+    scanId: data.scanId,
+    verdictLabel: data.verdictLabel,
+    confidence: data.confidence,
+    aiLikelihood: data.aiLikelihood,
+    scoreSemanticsNote: semanticsNote,
+    metadataItems: [
+      { label: "Filename", value: fp?.filename ?? "Uploaded image" },
+      { label: "File Type", value: `${fp?.mimeType ?? "unknown"} (${fp?.format ?? "UNKNOWN"})` },
+      {
+        label: "Dimensions",
+        value: fp ? `${fp.width} x ${fp.height} px (${fp.megapixels} MP)` : "N/A",
+      },
+      {
+        label: "Generated",
+        value: `${new Date(data.timestamp).toISOString()}`,
+      },
+      {
+        label: "Service",
+        value: "AI Analysis Service (Generic Multimodal Layer)",
+      },
+      {
+        label: "Security Audit",
+        value: `${passedControls}/${totalControls} Controls · ${passedBoundaries}/${totalBoundaries} Negative Tests`,
+      },
+    ],
+  });
+
+  // 1. EXECUTIVE SUMMARY & FINAL ASSESSMENT
+  pdf.addSectionHeading(
+    "1. Executive Summary & Final Assessment",
+    "Consolidated forensic classification, score semantics disclosure, and operational verification status.",
+  );
+
+  pdf.addKeyValueRows([
+    { label: "Assessment Verdict", value: `${data.verdictLabel} (${res.verdict})` },
+    { label: "AI-Likelihood Index", value: `${data.aiLikelihood}/100 — ${semanticsNote}` },
+    {
+      label: "Human Probability Estimate",
+      value:
+        data.humanLikelihood !== null
+          ? `${data.humanLikelihood}/100`
+          : "NOT REPORTED — uncalibrated heuristic index cannot be inverted as human probability",
+    },
