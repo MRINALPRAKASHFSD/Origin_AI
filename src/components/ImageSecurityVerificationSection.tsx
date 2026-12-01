@@ -481,3 +481,58 @@ export function ImageSecurityVerificationSection({
                       </th>
                       <th
                         scope="col"
+                        className="bg-secondary border-b border-border py-3.5 px-4 font-medium hidden xl:table-cell min-w-[205px]"
+                      >
+                        Expected Result
+                      </th>
+                      <th
+                        scope="col"
+                        className="bg-secondary border-b border-border py-3.5 px-4 font-medium w-[120px] text-right whitespace-nowrap"
+                      >
+                        Status
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredControls.map((sc) => {
+                      const isExpanded = Boolean(expandedControlIds[sc.id]);
+                      const detailRowId = `${baseId}-control-detail-${sc.id}`;
+                      return (
+                        <Fragment key={sc.id}>
+                          <tr
+                            onClick={(e) => {
+                              if ((e.target as HTMLElement).closest("button, a, code")) return;
+                              if (
+                                typeof window !== "undefined" &&
+                                window.getSelection()?.toString()
+                              )
+                                return;
+                              toggleControl(sc.id);
+                            }}
+                            className={cn(
+                              "transition-colors hover:bg-accent/35 cursor-pointer [&>td]:border-b [&>td]:border-border/70",
+                              isExpanded && "bg-accent/25",
+                            )}
+                          >
+                            <td className="py-4 px-4 align-top whitespace-nowrap">
+                              <span className="font-mono text-xs font-semibold text-primary tabular-nums whitespace-nowrap">
+                                {sc.id}
+                              </span>
+                            </td>
+                            <td className="py-4 px-4 align-top hidden lg:table-cell text-sm font-medium text-foreground/90">
+                              {sc.category}
+                            </td>
+                            <td className="py-4 px-4 align-top text-sm text-foreground leading-relaxed">
+                              <div className="space-y-1">
+                                <span className="block font-medium">{sc.requirement}</span>
+                                <span className="block lg:hidden text-xs text-muted-foreground">
+                                  {sc.category}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="py-4 px-4 align-top text-sm text-muted-foreground leading-relaxed">
+                              {sc.testPerformed}
+                            </td>
+                            <td className="py-4 px-4 align-top hidden xl:table-cell text-sm text-muted-foreground leading-relaxed">
+                              {sc.expectedResult}
+                            </td>
