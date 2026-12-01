@@ -618,3 +618,50 @@ export class PdfReportComposer {
     return lines.length > 0 ? lines : [{ text: "", bold: false, mono: false, muted: false }];
   }
 
+  private drawTableHeader(columns: PdfTableColumn[]): void {
+    const headerHeight = 20;
+    this.page.drawRectangle({
+      x: PAGE_MARGIN,
+      y: this.y - headerHeight,
+      width: CONTENT_WIDTH,
+      height: headerHeight,
+      color: COLORS.tableHeaderBg,
+      borderColor: COLORS.border,
+      borderWidth: 0.6,
+    });
+
+    let x = PAGE_MARGIN;
+    for (const col of columns) {
+      this.page.drawText(sanitizePdfText(col.header.toUpperCase()), {
+        x: x + 5,
+        y: this.y - 13,
+        size: 7.2,
+        font: this.fontMonoBold,
+        color: COLORS.muted,
+      });
+      x += col.width;
+    }
+    this.y -= headerHeight;
+  }
+
+  private drawStatusBadge(
+    statusText: string,
+    cellX: number,
+    cellTopY: number,
+    colWidth: number,
+  ): void {
+    const normalized = sanitizePdfText(statusText).toUpperCase().trim();
+    const isFail = normalized === "FAIL" || normalized === "FAILED";
+    const isWarn =
+      normalized.includes("NOT_MEASURED") ||
+      normalized.includes("NOT MEASURED") ||
+      normalized.includes("INCONCLUSIVE") ||
+      normalized.includes("PARTIAL");
+
+    const bg = isFail ? COLORS.failBg : isWarn ? COLORS.warnBg : COLORS.passBg;
+    const fg = isFail ? COLORS.failText : isWarn ? COLORS.warnText : COLORS.passText;
+    const label = normalized.replace(/_/g, " ");
+    const textWidth = this.fontMonoBold.widthOfTextAtSize(label, 7);
+    const pillW = Math.min(colWidth - 8, textWidth + 10);
+    const pillH = 13;
+
