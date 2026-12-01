@@ -556,3 +556,57 @@ export async function buildImageVerificationPdf(
     ],
   );
 
+  pdf.addTable(
+    [
+      { header: "ID / Category", width: 92 },
+      { header: "Requirement & Test Performed", width: 152 },
+      { header: "Expected & Actual Result", width: 144 },
+      { header: "Evidence Ref", width: 86, mono: true },
+      { header: "Status", width: 50, isStatus: true },
+    ],
+    data.securityControls.map((sc) => [
+      [
+        { text: sc.id, bold: true, mono: true },
+        { text: sc.category, muted: true },
+      ],
+      [
+        { text: `Req: ${sc.requirement}`, bold: true },
+        { text: `Test: ${sc.testPerformed}`, muted: true },
+      ],
+      [
+        { text: `Expected: ${sc.expectedResult}`, muted: true },
+        { text: `Actual: ${sc.actualResult}` },
+      ],
+      sc.evidenceRef,
+      sc.status,
+    ]),
+    { fontSize: 7.4 },
+  );
+
+  // 7. NEGATIVE TESTING & FAILURE BOUNDARIES (ALL 14 SCENARIOS)
+  pdf.addSectionHeading(
+    "7. Negative Testing & Failure-Boundary Results",
+    `Fail-closed verification results for all ${totalBoundaries} fault-injection and boundary scenarios.`,
+  );
+
+  pdf.addTable(
+    [
+      { header: "Scenario & Expected Behavior", width: 142 },
+      { header: "Observed Runtime Behavior", width: 128 },
+      { header: "User-Facing Display", width: 114 },
+      { header: "Security Impact", width: 92 },
+      { header: "Status", width: 48, isStatus: true },
+    ],
+    data.failureBoundaries.map((fb) => [
+      [
+        { text: fb.scenario, bold: true },
+        { text: `Expected: ${fb.expectedBehavior}`, muted: true },
+      ],
+      fb.actualBehavior,
+      fb.userFacingBehavior,
+      fb.securityImpact,
+      fb.status,
+    ]),
+    { fontSize: 7.4 },
+  );
+
