@@ -746,3 +746,53 @@ export function ImageSecurityVerificationSection({
                     {fb.scenario}
                   </h4>
 
+                  <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
+                    <StatusIndicator status={fb.status} />
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      aria-controls={traceId}
+                      onClick={() => toggleBoundary(idx)}
+                      className="inline-flex items-center gap-1.5 min-h-9 px-3 py-1.5 rounded-md border border-border bg-background/60 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span>{isExpanded ? "Hide runtime trace" : "Runtime trace"}</span>
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 transition-transform",
+                          isExpanded && "rotate-180",
+                        )}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <dl className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="space-y-1">
+                    <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Expected Safe Behavior
+                    </dt>
+                    <dd className="text-sm text-foreground/90 leading-relaxed">
+                      {fb.expectedBehavior}
+                    </dd>
+                  </div>
+
+                  <div className="space-y-1">
+                    <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      User-Facing Display
+                    </dt>
+                    <dd className="rounded-md border border-border bg-background/70 px-3 py-2 text-sm text-foreground leading-relaxed">
+                      {fb.userFacingBehavior}
+                    </dd>
+                  </div>
+
+                  <div className="space-y-1 md:col-span-2 lg:col-span-1">
+                    <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                      Security Impact
+                    </dt>
+                    <dd className="text-sm text-muted-foreground leading-relaxed">
+                      {fb.securityImpact}
+                    </dd>
+                  </div>
+                </dl>
+
