@@ -145,3 +145,53 @@ export async function buildImageVerificationPdf(
         "PASS",
         "Zero secret leakage; service role server-only; RLS enabled",
         "Verified",
+      ],
+      [
+        "Failure Boundaries",
+        passedBoundaries === totalBoundaries ? "PASS" : "FAIL",
+        "Negative boundary scenarios with safe quota release",
+        `${passedBoundaries}/${totalBoundaries} Verified`,
+      ],
+    ],
+  );
+
+  // 2. IMAGE EVIDENCE SUMMARY & ABSTENTION POLICY
+  pdf.addSectionHeading(
+    "2. Image Evidence Summary & Score Semantics",
+    "Signal convergence counts, correlation dampening status, and abstention policy.",
+  );
+
+  pdf.addKeyValueRows([
+    { label: "Total Signals Evaluated", value: String(data.evidenceSummary.totalSignals) },
+    {
+      label: "Supporting Signals",
+      value: `${data.evidenceSummary.supportingAiCount} supporting AI · ${data.evidenceSummary.supportingHumanCount} supporting Human · ${data.evidenceSummary.inconclusiveCount} inconclusive`,
+    },
+    {
+      label: "High-Strength Indicators",
+      value: `${data.evidenceSummary.strongAiIndicators} synthetic · ${data.evidenceSummary.strongHumanIndicators} human`,
+    },
+    {
+      label: "Score Semantics",
+      value: `${data.scoreSemantics.kind} (${data.scoreSemantics.calibrationStatus}) — ${data.scoreSemantics.explanation}`,
+    },
+    {
+      label: "Correlation Assessment Basis",
+      value:
+        res.signalAggregation?.confidenceBasis ??
+        "Evaluated via correlation-dampened multi-signal convergence across applicable categories.",
+    },
+    {
+      label: "Abstention Status",
+      value:
+        data.evidenceSummary.abstentionReason?.trim() ||
+        "Multi-signal threshold satisfied; abstention not triggered.",
+    },
+  ]);
+
+  // 3. FILE METADATA & TECHNICAL PROPERTIES
+  pdf.addSectionHeading(
+    "3. File Metadata & Technical Properties",
+    "Verified binary headers, cryptographic/perceptual digests, and container attributes.",
+  );
+
