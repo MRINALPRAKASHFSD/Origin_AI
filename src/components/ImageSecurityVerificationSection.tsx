@@ -426,3 +426,58 @@ export function ImageSecurityVerificationSection({
           </div>
         </div>
 
+        {/* Empty State */}
+        {filteredControls.length === 0 ? (
+          <div className="rounded-lg border border-border bg-card px-6 py-12 text-center space-y-3">
+            <p className="text-sm font-medium text-foreground">
+              No security controls match your current filters.
+            </p>
+            <p className="text-xs text-muted-foreground max-w-md mx-auto">
+              Try clearing your search query or switching back to all security categories.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={resetFilters}
+              className="mt-2 h-9 cursor-pointer"
+            >
+              Reset filters
+            </Button>
+          </div>
+        ) : (
+          <>
+            {/* DESKTOP & TABLET DATA TABLE */}
+            <div className="hidden md:block rounded-lg border border-border bg-card overflow-hidden">
+              <div className="max-h-[680px] overflow-auto">
+                <table className="w-full border-separate border-spacing-0 text-left">
+                  <caption className="sr-only">
+                    Verified image security controls audit matrix with expandable evidence details
+                  </caption>
+                  <thead className="sticky top-0 z-10">
+                    <tr className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                      <th
+                        scope="col"
+                        className="bg-secondary border-b border-border py-3.5 px-4 font-medium w-[132px] whitespace-nowrap"
+                      >
+                        ID
+                      </th>
+                      <th
+                        scope="col"
+                        className="bg-secondary border-b border-border py-3.5 px-4 font-medium hidden lg:table-cell w-[164px] whitespace-nowrap"
+                      >
+                        Category
+                      </th>
+                      <th
+                        scope="col"
+                        className="bg-secondary border-b border-border py-3.5 px-4 font-medium min-w-[230px]"
+                      >
+                        Security Requirement
+                      </th>
+                      <th
+                        scope="col"
+                        className="bg-secondary border-b border-border py-3.5 px-4 font-medium min-w-[220px]"
+                      >
+                        Test Performed
+                      </th>
+                      <th
+                        scope="col"
