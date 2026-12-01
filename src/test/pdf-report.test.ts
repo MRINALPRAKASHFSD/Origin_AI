@@ -44,3 +44,24 @@ async function extractPdfTextFromBytes(pdfBytes: Uint8Array): Promise<{
       }
     }
 
+    // Collect rendered PDF string operands (`Tj` / `TJ` hex/literal tokens)
+    const tokens: string[] = [];
+    const hexRegex = /<([0-9A-Fa-f]+)>\s*Tj/g;
+    let m: RegExpExecArray | null;
+    while ((m = hexRegex.exec(streamStr)) !== null) {
+      tokens.push(Buffer.from(m[1]!, "hex").toString("latin1"));
+    }
+    const litRegex = /\(([^()]*)\)\s*Tj/g;
+    while ((m = litRegex.exec(streamStr)) !== null) {
+      tokens.push(m[1]!.replace(/\\([()\\])/g, "$1"));
+    }
+    pageTexts.push(tokens.join(" "));
+  }
+
+  return {
+    pageCount: pages.length,
+    fullText: pageTexts.join("\n"),
+    pageTexts,
+  };
+}
+
