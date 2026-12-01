@@ -195,3 +195,42 @@ describe("PDF Verification Report Exporter", () => {
     limitations: ["Heuristic assessment is uncalibrated."],
   };
 
+  it("generates genuine PDF bytes with correct MIME type, filename, and preserves all 40 controls & 14 failure scenarios", async () => {
+    const scanInput = {
+      id: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+      created_at: "2026-12-02T07:00:00.000Z",
+      model: "AI Analysis Service",
+      input_text: JSON.stringify(fullImageResult.fileProperties),
+      result: fullImageResult,
+    };
+
+    const generated = await buildPdfReport(scanInput);
+    expect(generated.mimeType).toBe("application/pdf");
+    expect(generated.filename).toBe("origin-verification-report-9b1deb4d.pdf");
+    expect(generated.bytes.byteLength).toBeGreaterThan(5000);
+
+    // Confirm genuine %PDF- header
+    const header = Buffer.from(generated.bytes.slice(0, 5)).toString("ascii");
+    expect(header).toBe("%PDF-");
+
+    const extracted = await extractPdfTextFromBytes(generated.bytes);
+    expect(extracted.pageCount).toBeGreaterThanOrEqual(4);
+
+    // Page numbers and scan ID present on pages
+    expect(extracted.pageTexts[0]).toContain(`Page 1 of ${extracted.pageCount}`);
+    expect(extracted.pageTexts[extracted.pageCount - 1]).toContain(
+      `Page ${extracted.pageCount} of ${extracted.pageCount}`,
+    );
+
+    // Normalization preserves whitespace across wrapped lines; compact strips hard-wrapped token breaks
+    const normalizedText = extracted.fullText.replace(/\s+/g, " ");
+    const compactText = extracted.fullText.replace(/\s+/g, "");
+
+    // Branding, title, filename, score semantics, NOT MEASURED markers
+    expect(normalizedText).toContain("ORIGIN AI");
+    expect(normalizedText).toContain("Image Forensic Verification & Security Audit Report");
+    expect(normalizedText).toContain("9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d");
+    expect(normalizedText).toContain("Uncalibrated heuristic index");
+    expect(normalizedText).toContain("NOT MEASURED");
+    expect(normalizedText).toContain("PENDING_LABELED_DATASET");
+
