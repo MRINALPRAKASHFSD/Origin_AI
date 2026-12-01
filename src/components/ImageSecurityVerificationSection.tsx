@@ -645,3 +645,50 @@ export function ImageSecurityVerificationSection({
                       </p>
                     </button>
 
+                    {isExpanded && (
+                      <dl
+                        id={mobileDetailId}
+                        className="border-t border-border/70 bg-background/55 p-4 space-y-3 text-sm"
+                      >
+                        <div className="space-y-1">
+                          <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                            Test Performed
+                          </dt>
+                          <dd className="text-muted-foreground leading-relaxed">
+                            {sc.testPerformed}
+                          </dd>
+                        </div>
+                        <div className="space-y-1">
+                          <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                            Expected Result
+                          </dt>
+                          <dd className="text-foreground/90 leading-relaxed">
+                            {sc.expectedResult}
+                          </dd>
+                        </div>
+                        <div className="space-y-1">
+                          <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                            Actual Verified Result
+                          </dt>
+                          <dd className="text-foreground leading-relaxed">{sc.actualResult}</dd>
+                        </div>
+                        <div className="space-y-1">
+                          <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                            Evidence Reference
+                          </dt>
+                          <dd>
+                            <code className="inline-block rounded border border-border bg-card px-2 py-1 font-mono text-xs text-primary break-all">
+                              {sc.evidenceRef}
+                            </code>
+                          </dd>
+                        </div>
+                      </dl>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </section>
+
