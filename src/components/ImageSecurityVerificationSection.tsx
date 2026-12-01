@@ -238,3 +238,58 @@ export function ImageSecurityVerificationSection({
             </p>
           </div>
 
+          <div className="p-5 space-y-1">
+            <dt className="text-xs font-medium text-muted-foreground">Security Categories</dt>
+            <dd className="flex items-baseline gap-2.5">
+              <span className="font-display text-3xl sm:text-4xl text-foreground tabular-nums">
+                {categoryEntries.length}
+              </span>
+              <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                {categoriesPassingCount}/{categoryEntries.length} PASSING
+              </span>
+            </dd>
+            <p className="text-xs text-muted-foreground">
+              Covers secrets, uploads, storage, auth, quotas, boundaries, integrity
+            </p>
+          </div>
+
+          <div className="p-5 space-y-1">
+            <dt className="text-xs font-medium text-muted-foreground">
+              Negative Testing Scenarios
+            </dt>
+            <dd className="flex items-baseline gap-2.5">
+              <span className="font-display text-3xl sm:text-4xl text-foreground tabular-nums">
+                {totalBoundaries}
+              </span>
+              <span
+                className={cn(
+                  "font-mono text-xs tabular-nums",
+                  failedBoundaries > 0 ? "text-red-400" : "text-emerald-400",
+                )}
+              >
+                {passedBoundaries}/{totalBoundaries} PASS
+              </span>
+            </dd>
+            <p className="text-xs text-muted-foreground">
+              Adversarial inputs, service timeouts, and cross-tenant isolation tests
+            </p>
+          </div>
+        </dl>
+      </section>
+
+      {/* C & D. CATEGORY NAVIGATION, SEARCH & VERIFIED SECURITY CONTROLS */}
+      <section aria-labelledby={`${baseId}-controls-heading`} className="space-y-5">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h3
+              id={`${baseId}-controls-heading`}
+              className="text-xl font-semibold tracking-tight text-foreground"
+            >
+              Verified Security Controls
+            </h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Inspect control requirements, executed test methods, expected criteria, and verified
+              implementation references.
+            </p>
+          </div>
+
