@@ -35,3 +35,38 @@ describe("ImageSecurityVerificationSection", () => {
     expect(within(summaryRegion).getByText("14")).toBeInTheDocument();
     expect(screen.getByText("Showing 40 of 40 controls")).toBeInTheDocument();
 
+    // Verify first and last control IDs are preserved
+    expect(screen.getAllByText("SEC-IMG-01").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("INT-IMG-06").length).toBeGreaterThanOrEqual(1);
+
+    // Verify Negative Testing section heading and all 14 scenario titles
+    expect(
+      screen.getByRole("heading", { level: 3, name: "Negative Testing & Failure Boundaries" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("14/14 SCENARIOS PASS")).toBeInTheDocument();
+    for (const fb of VERIFIED_IMAGE_FAILURE_BOUNDARIES) {
+      expect(screen.getByText(fb.scenario)).toBeInTheDocument();
+    }
+  });
+
+  it("derives counts and failure states dynamically instead of hardcoding PASS metrics", () => {
+    const sampleControls: ImageSecurityControl[] = [
+      { ...VERIFIED_IMAGE_SECURITY_CONTROLS[0]! },
+      { ...VERIFIED_IMAGE_SECURITY_CONTROLS[1]!, status: "FAIL" },
+      { ...VERIFIED_IMAGE_SECURITY_CONTROLS[5]!, status: "NOT_MEASURED" },
+    ];
+    const sampleBoundaries: ImageFailureBoundaryScenario[] = [
+      { ...VERIFIED_IMAGE_FAILURE_BOUNDARIES[0]! },
+      { ...VERIFIED_IMAGE_FAILURE_BOUNDARIES[1]!, status: "FAIL" },
+    ];
+
+    render(
+      <ImageSecurityVerificationSection
+        securityControls={sampleControls}
+        failureBoundaries={sampleBoundaries}
+      />,
+    );
+
+    const summaryRegion = screen.getByRole("region", {
+      name: "Security verification summary metrics",
+    });
