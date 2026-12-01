@@ -36,3 +36,32 @@ export async function buildTextVerificationPdf(data: VerificationReportData): Pr
     ],
   });
 
+  pdf.addSectionHeading("1. Executive Summary & Text Statistics");
+  pdf.addKeyValueRows([
+    { label: "Verdict", value: `${data.verdictLabel} (${data.verdict})` },
+    {
+      label: "AI / Human Estimate",
+      value: `${data.aiLikelihood}% AI · ${data.humanLikelihood}% Human`,
+    },
+    { label: "Confidence", value: data.confidence.toUpperCase() },
+    {
+      label: "Concatenation Concordance",
+      value: data.segmentMetrics.reconstructionMatches
+        ? "100% Verbatim Match"
+        : "Character drift detected",
+    },
+    { label: "Summary", value: data.summary },
+  ]);
+
+  if (data.signals.length > 0) {
+    pdf.addSectionHeading("2. Observed Linguistic Signals");
+    pdf.addTable(
+      [
+        { header: "Signal", width: 150, bold: true },
+        { header: "Direction", width: 84, mono: true },
+        { header: "Explanation", width: 290 },
+      ],
+      data.signals.map((s) => [s.name, s.direction.toUpperCase(), s.explanation]),
+    );
+  }
+
