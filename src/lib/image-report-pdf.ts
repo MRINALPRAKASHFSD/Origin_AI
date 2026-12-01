@@ -278,3 +278,58 @@ export async function buildImageVerificationPdf(
     ? `R: mean=${sm.channelStats.r.mean} sd=${sm.channelStats.r.stdev} (H=${sm.channelStats.r.entropy ?? "N/A"}); G: mean=${sm.channelStats.g.mean} sd=${sm.channelStats.g.stdev} (H=${sm.channelStats.g.entropy ?? "N/A"}); B: mean=${sm.channelStats.b.mean} sd=${sm.channelStats.b.stdev} (H=${sm.channelStats.b.entropy ?? "N/A"})`
     : "NOT MEASURED — decoded RGB channel statistics unavailable";
 
+  pdf.addTable(
+    [
+      { header: "Metric", width: 132, bold: true },
+      { header: "Measured Value / Assessment", width: 222 },
+      { header: "Methodology & Scope Notes", width: 170 },
+    ],
+    [
+      [
+        "Content Modality",
+        res.contentModality
+          ? `${res.contentModality.detectedClass} (${res.contentModality.confidence})`
+          : "NOT MEASURED",
+        res.contentModality?.rationale ?? "Legacy scan before modality classifier.",
+      ],
+      [
+        "Resolution Tier",
+        qm?.resolutionAssessment ?? "Not specified",
+        "Evaluated from verified pixel dimensions.",
+      ],
+      [
+        "Compression Profile",
+        sm?.compressionCharacteristics ?? qm?.compressionIndicators ?? "Not specified",
+        "Container format and quantization inspection.",
+      ],
+      [
+        "Metadata Presence",
+        sm?.metadataPresence ?? "No auxiliary metadata recorded",
+        "Absence of EXIF does not imply synthetic origin.",
+      ],
+      [
+        "RGB Channel Stats",
+        channelStatsSummary,
+        "Population mean, standard deviation, and per-channel entropy.",
+      ],
+      [
+        "Shannon Entropy",
+        typeof sm?.entropy === "number" ? `${sm.entropy} bits/pixel` : "NOT MEASURED",
+        "Discrete 256-bin entropy (-sum p*log2(p)) on BT.709 luminance.",
+      ],
+      [
+        "Spatial Laplacian",
+        sm?.noiseEstimate ?? qm?.noiseIndicators ?? "NOT MEASURED",
+        "3x3 discrete Laplacian spatial edge energy; not sensor PRNU.",
+      ],
+      [
+        "Sobel Edge Alignment",
+        typeof sm?.edgeDensity === "number"
+          ? `Density ${(sm.edgeDensity * 100).toFixed(1)}%, Axis-aligned ${((sm.axisAlignedEdgeRatio ?? 0) * 100).toFixed(1)}%`
+          : "NOT MEASURED",
+        "3x3 Sobel gradient magnitude above 40/255.",
+      ],
+      [
+        "Flat-Block Structure",
+        typeof sm?.flatBlockRatio === "number"
+          ? `${(sm.flatBlockRatio * 100).toFixed(1)}% flat 16x16 blocks; ${sm.quantizedColorCount ?? "N/A"} color buckets`
