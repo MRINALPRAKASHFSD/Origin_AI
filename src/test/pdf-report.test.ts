@@ -65,3 +65,46 @@ async function extractPdfTextFromBytes(pdfBytes: Uint8Array): Promise<{
   };
 }
 
+describe("PDF Verification Report Exporter", () => {
+  const fullImageResult: ImageAnalysisResult = {
+    modality: "image",
+    analysisStatus: "COMPLETED",
+    verdict: "likely_ai_generated",
+    ai_likelihood: 84,
+    confidence: "high",
+    evidenceQuality: "STRONG",
+    summary:
+      "Synthetic lighting discrepancies, uniform background entropy (μ=42, σ=6.1), and inconsistent reflections across subjects.",
+    fileProperties: {
+      filename: "poster—audit_check (final) ✓.png",
+      mimeType: "image/png",
+      fileSize: 1989941,
+      format: "PNG",
+      width: 1024,
+      height: 1536,
+      aspectRatio: "2:3",
+      megapixels: 1.57,
+      channels: 4,
+      depth: "uchar",
+      colorSpace: "srgb",
+      colorProfile: "srgb (untagged/default)",
+      hasAlpha: true,
+      hasMeaningfulTransparency: false,
+      transparentPixelRatio: 0,
+      hasExif: false,
+      isProgressive: false,
+      sha256Hash: "a1b2c3d4e5f60708091011121314151617181920212223242526272829303132",
+    },
+    contentModality: {
+      detectedClass: "mixed_media",
+      confidence: "medium",
+      indicators: ["Rich gradient palette + graphic overlay bands"],
+      rationale: "Poster mixes photographic subjects with graphic typography.",
+    },
+    qualityMetrics: {
+      resolutionAssessment: "High Resolution (1.57 MP)",
+      compressionIndicators: "PNG Deflate filtered raster",
+      noiseIndicators: "Spatial 3x3 Laplacian sigma=68.2 — edge energy only",
+      sharpnessBlur: "Sharp graphic edges",
+      visualConsistency: "Cross-lighting contradiction on glasses vs backdrop.",
+    },
