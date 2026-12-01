@@ -308,3 +308,52 @@ export class PdfReportComposer {
       font: this.fontBold,
       color: COLORS.ink,
     });
+    this.page.drawText(
+      sanitizePdfText(
+        `Confidence: ${params.confidence.toUpperCase()}  |  ${params.scoreSemanticsNote}`,
+      ),
+      {
+        x: PAGE_MARGIN + 14,
+        y: this.y - 48,
+        size: 7.5,
+        font: this.fontRegular,
+        color: COLORS.muted,
+      },
+    );
+
+    const scoreBoxX = PAGE_MARGIN + CONTENT_WIDTH - 134;
+    this.page.drawLine({
+      start: { x: scoreBoxX, y: this.y - 8 },
+      end: { x: scoreBoxX, y: this.y - cardHeight + 8 },
+      thickness: 0.75,
+      color: COLORS.border,
+    });
+    this.page.drawText("AI-LIKELIHOOD INDEX", {
+      x: scoreBoxX + 14,
+      y: this.y - 16,
+      size: 7.5,
+      font: this.fontMonoBold,
+      color: COLORS.muted,
+    });
+    this.page.drawText(`${params.aiLikelihood}/100`, {
+      x: scoreBoxX + 14,
+      y: this.y - 37,
+      size: 16,
+      font: this.fontMonoBold,
+      color: COLORS.ink,
+    });
+
+    this.y -= cardHeight + 12;
+
+    // Compact metadata grid (2 columns)
+    const rows = Math.ceil(params.metadataItems.length / 2);
+    const metaHeight = rows * 16 + 14;
+    this.page.drawRectangle({
+      x: PAGE_MARGIN,
+      y: this.y - metaHeight,
+      width: CONTENT_WIDTH,
+      height: metaHeight,
+      borderColor: COLORS.border,
+      borderWidth: 0.6,
+    });
+
