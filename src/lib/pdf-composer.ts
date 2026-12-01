@@ -255,3 +255,56 @@ export class PdfReportComposer {
       color: COLORS.limeAccent,
     });
 
+    this.page.drawText(sanitizePdfText(`ID: ${params.scanId}`), {
+      x: PAGE_MARGIN + 140,
+      y: boxTop - 22,
+      size: 8.5,
+      font: this.fontMono,
+      color: rgb(0.75, 0.77, 0.8),
+    });
+
+    this.page.drawText(sanitizePdfText(params.reportTitle), {
+      x: PAGE_MARGIN + 16,
+      y: boxTop - 46,
+      size: 18,
+      font: this.fontBold,
+      color: COLORS.headerText,
+    });
+
+    const subLines = this.wrapString(params.subtitle, this.fontRegular, 9.5, CONTENT_WIDTH - 32);
+    this.page.drawText(subLines[0] ?? "", {
+      x: PAGE_MARGIN + 16,
+      y: boxTop - 65,
+      size: 9.5,
+      font: this.fontRegular,
+      color: rgb(0.78, 0.8, 0.83),
+    });
+
+    this.y = boxTop - headerHeight - 14;
+
+    // Scorecard strip
+    const cardHeight = 56;
+    this.page.drawRectangle({
+      x: PAGE_MARGIN,
+      y: this.y - cardHeight,
+      width: CONTENT_WIDTH,
+      height: cardHeight,
+      color: COLORS.surface,
+      borderColor: COLORS.border,
+      borderWidth: 0.75,
+    });
+
+    this.page.drawText("FINAL ASSESSMENT VERDICT", {
+      x: PAGE_MARGIN + 14,
+      y: this.y - 16,
+      size: 7.5,
+      font: this.fontMonoBold,
+      color: COLORS.muted,
+    });
+    this.page.drawText(sanitizePdfText(params.verdictLabel), {
+      x: PAGE_MARGIN + 14,
+      y: this.y - 34,
+      size: 14,
+      font: this.fontBold,
+      color: COLORS.ink,
+    });
