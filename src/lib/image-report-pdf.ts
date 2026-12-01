@@ -511,3 +511,48 @@ export async function buildImageVerificationPdf(
         ]),
       );
     }
+  }
+
+  if (res.regions && res.regions.length > 0) {
+    pdf.addSubHeading("5.4 Qualitative Region-Level Observations");
+    pdf.addTable(
+      [
+        { header: "Region", width: 132, bold: true },
+        { header: "Assessment", width: 86, mono: true },
+        { header: "Observation", width: 306 },
+      ],
+      res.regions.map((r) => [r.region, r.assessment.toUpperCase(), r.detail]),
+    );
+  }
+
+  // 6. SECURITY VERIFICATION SUMMARY & COMPLETE 40-CONTROL MATRIX
+  pdf.addSectionHeading(
+    "6. Security Verification Summary & Complete Security Matrix",
+    `Complete enforcement audit covering ${totalControls} verified controls across ${categoryCount} security categories.`,
+  );
+
+  pdf.addTable(
+    [
+      { header: "Security Audit Summary Metric", width: 220, bold: true },
+      { header: "Measured Result", width: 140, mono: true },
+      { header: "Verification Scope", width: 164 },
+    ],
+    [
+      [
+        "Verified Security Controls",
+        `${passedControls}/${totalControls} (${data.summaryScore.scorePercent}% PASS)`,
+        "Secret management, uploads, storage, auth, quota, boundaries, integrity",
+      ],
+      [
+        "Security Categories",
+        `${categoryCount} categories`,
+        Array.from(new Set(data.securityControls.map((c) => c.category))).join(", "),
+      ],
+      [
+        "Negative Testing Scenarios",
+        `${passedBoundaries}/${totalBoundaries} PASS`,
+        "Adversarial inputs, upstream errors, cross-tenant boundaries",
+      ],
+    ],
+  );
+
