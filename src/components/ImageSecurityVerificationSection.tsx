@@ -352,3 +352,32 @@ export function ImageSecurityVerificationSection({
               </span>
             </button>
 
+            {categoryEntries.map((cat) => {
+              const isActive = activeCategory === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveCategory(cat.name)}
+                  className={cn(
+                    "inline-flex items-center gap-2 min-h-9 px-3 py-1.5 rounded-md border text-xs sm:text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    isActive
+                      ? "bg-primary text-primary-foreground border-primary font-medium"
+                      : "bg-card text-foreground/85 border-border hover:bg-secondary hover:text-foreground",
+                  )}
+                >
+                  <span>{cat.name}</span>
+                  <span
+                    className={cn(
+                      "font-mono text-xs tabular-nums",
+                      isActive ? "text-primary-foreground/85" : "text-muted-foreground",
+                    )}
+                  >
+                    {cat.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
