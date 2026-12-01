@@ -610,3 +610,26 @@ export async function buildImageVerificationPdf(
     { fontSize: 7.4 },
   );
 
+  // 8. PIPELINE LIFECYCLE, TELEMETRY & DATA INTEGRITY
+  pdf.addSectionHeading(
+    "8. Request Lifecycle, Performance Telemetry & Integrity",
+    "10-stage processing pipeline, measured latencies, and architectural separation from benchmark accuracy.",
+  );
+
+  pdf.addTable(
+    [
+      { header: "Step", width: 34, mono: true },
+      { header: "Pipeline Stage", width: 146, bold: true },
+      { header: "Operational Description", width: 222 },
+      { header: "Latency", width: 64, mono: true },
+      { header: "Status", width: 58, isStatus: true },
+    ],
+    data.lifecycleStages.map((st) => [
+      String(st.step),
+      st.name,
+      st.description,
+      st.durationLabel,
+      st.status === "COMPLETED" ? "PASS" : st.status,
+    ]),
+  );
+
