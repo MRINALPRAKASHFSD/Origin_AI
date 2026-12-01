@@ -70,3 +70,41 @@ describe("ImageSecurityVerificationSection", () => {
     const summaryRegion = screen.getByRole("region", {
       name: "Security verification summary metrics",
     });
+    expect(screen.getByText("VERIFICATION FAILED · 2/5 FAILED")).toBeInTheDocument();
+    expect(within(summaryRegion).getByText("1/3")).toBeInTheDocument();
+    expect(within(summaryRegion).getAllByText("2")).toHaveLength(2);
+    expect(screen.getByText("1/2 SCENARIOS PASS")).toBeInTheDocument();
+    expect(screen.getAllByText("FAIL").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("NOT MEASURED").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("filters controls by category with accurate category counts and aria-pressed states", () => {
+    render(
+      <ImageSecurityVerificationSection
+        securityControls={VERIFIED_IMAGE_SECURITY_CONTROLS}
+        failureBoundaries={VERIFIED_IMAGE_FAILURE_BOUNDARIES}
+      />,
+    );
+
+    const allBtn = screen.getByRole("button", { name: /^All\s*40$/i });
+    const authBtn = screen.getByRole("button", { name: /^Authorization\s*6$/i });
+    const uploadBtn = screen.getByRole("button", { name: /^Upload Security\s*6$/i });
+
+    expect(allBtn).toHaveAttribute("aria-pressed", "true");
+    expect(authBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(authBtn);
+    expect(authBtn).toHaveAttribute("aria-pressed", "true");
+    expect(allBtn).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("Showing 6 of 40 controls")).toBeInTheDocument();
+    expect(screen.getAllByText("AUT-IMG-01").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("SEC-IMG-01")).not.toBeInTheDocument();
+
+    fireEvent.click(uploadBtn);
+    expect(screen.getByText("Showing 6 of 40 controls")).toBeInTheDocument();
+    expect(screen.getAllByText("UPL-IMG-01").length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(allBtn);
+    expect(screen.getByText("Showing 40 of 40 controls")).toBeInTheDocument();
+  });
+
