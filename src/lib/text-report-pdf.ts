@@ -91,3 +91,31 @@ export async function buildTextVerificationPdf(data: VerificationReportData): Pr
     { fontSize: 7.6 },
   );
 
+  pdf.addSectionHeading("4. Negative Testing & Failure Boundaries");
+  pdf.addTable(
+    [
+      { header: "Scenario", width: 134, bold: true },
+      { header: "Observed Runtime Behavior", width: 162 },
+      { header: "Security Impact", width: 174 },
+      { header: "Status", width: 54, isStatus: true },
+    ],
+    data.failureBoundaries.map((fb) => [
+      fb.scenario,
+      `${fb.actualBehavior} (${fb.userFacingBehavior})`,
+      fb.securityImpact,
+      fb.status,
+    ]),
+    { fontSize: 7.5 },
+  );
+
+  pdf.addCalloutBox(
+    "Forensic & Academic Notice",
+    "Text-based AI origin detection relies on probabilistic stylometric modeling and should never serve as the sole criterion for disciplinary or academic determinations.",
+  );
+
+  return pdf.finalizeBytes({
+    brandName: BRAND.name,
+    scanId: data.scanId,
+    shortLabel: "TEXT VERIFICATION REPORT",
+  });
+}
