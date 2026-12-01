@@ -536,3 +536,28 @@ export function ImageSecurityVerificationSection({
                             <td className="py-4 px-4 align-top hidden xl:table-cell text-sm text-muted-foreground leading-relaxed">
                               {sc.expectedResult}
                             </td>
+                            <td className="py-4 px-4 align-top text-right whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <StatusIndicator status={sc.status} />
+                                <button
+                                  type="button"
+                                  aria-expanded={isExpanded}
+                                  aria-controls={detailRowId}
+                                  aria-label={
+                                    isExpanded
+                                      ? `Collapse verification details for ${sc.id}`
+                                      : `Expand verification details for ${sc.id}`
+                                  }
+                                  onClick={() => toggleControl(sc.id)}
+                                  className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border/70 bg-background/60 text-muted-foreground hover:text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                                >
+                                  {isExpanded ? (
+                                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                                  ) : (
+                                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                  )}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+
