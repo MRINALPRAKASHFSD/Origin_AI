@@ -561,3 +561,45 @@ export function ImageSecurityVerificationSection({
                             </td>
                           </tr>
 
+                          {isExpanded && (
+                            <tr id={detailRowId} className="bg-background/60">
+                              <td colSpan={6} className="px-4 py-4 border-b border-border/70">
+                                <dl className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-sm">
+                                  <div className="xl:hidden space-y-1">
+                                    <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                                      Expected Result
+                                    </dt>
+                                    <dd className="text-foreground/90 leading-relaxed">
+                                      {sc.expectedResult}
+                                    </dd>
+                                  </div>
+                                  <div className="space-y-1 lg:col-span-2 xl:col-span-2">
+                                    <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                                      Actual Verified Result
+                                    </dt>
+                                    <dd className="text-foreground leading-relaxed">
+                                      {sc.actualResult}
+                                    </dd>
+                                  </div>
+                                  <div className="space-y-1">
+                                    <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                                      Evidence Reference
+                                    </dt>
+                                    <dd>
+                                      <code className="inline-block rounded border border-border bg-card px-2 py-1 font-mono text-xs text-primary break-all">
+                                        {sc.evidenceRef}
+                                      </code>
+                                    </dd>
+                                  </div>
+                                </dl>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
