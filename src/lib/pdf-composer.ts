@@ -518,3 +518,52 @@ export class PdfReportComposer {
     const fontSize = 8.4;
     const lineHeight = 11.5;
 
+    for (const item of items) {
+      const valFont = item.monoValue ? this.fontMono : this.fontRegular;
+      const valLines = this.wrapString(item.value, valFont, fontSize, valColW);
+      const rowH = Math.max(14, valLines.length * lineHeight + 3);
+      this.ensureSpace(rowH + 2);
+
+      this.page.drawText(sanitizePdfText(item.label), {
+        x: PAGE_MARGIN,
+        y: this.y - fontSize,
+        size: fontSize,
+        font: this.fontBold,
+        color: COLORS.muted,
+      });
+
+      let lineY = this.y - fontSize;
+      for (const line of valLines) {
+        if (line) {
+          this.page.drawText(line, {
+            x: PAGE_MARGIN + labelColW + 8,
+            y: lineY,
+            size: fontSize,
+            font: valFont,
+            color: COLORS.ink,
+          });
+        }
+        lineY -= lineHeight;
+      }
+
+      this.y -= rowH;
+    }
+    this.y -= 5;
+  }
+
+  addBulletList(items: string[]): void {
+    const size = 8.4;
+    const lineHeight = 11.4;
+    for (const item of items) {
+      const lines = this.wrapString(item, this.fontRegular, size, CONTENT_WIDTH - 14);
+      const needed = lines.length * lineHeight + 2;
+      this.ensureSpace(needed);
+
+      this.page.drawText("-", {
+        x: PAGE_MARGIN + 3,
+        y: this.y - size,
+        size,
+        font: this.fontBold,
+        color: COLORS.muted,
+      });
+
