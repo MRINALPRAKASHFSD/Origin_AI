@@ -185,3 +185,56 @@ export function ImageSecurityVerificationSection({
           </p>
         </div>
 
+        <div className="shrink-0">
+          {totalFailedChecks > 0 ? (
+            <div className="inline-flex items-center gap-2.5 rounded-md border border-destructive/45 bg-destructive/15 px-3.5 py-2 text-xs font-mono font-semibold text-red-400 tabular-nums">
+              <span className="h-2 w-2 rounded-full bg-red-400" aria-hidden="true" />
+              <span>
+                VERIFICATION FAILED · {totalFailedChecks}/{totalAllChecks} FAILED
+              </span>
+            </div>
+          ) : notMeasuredControls > 0 ? (
+            <div className="inline-flex items-center gap-2.5 rounded-md border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-mono font-medium text-amber-300 tabular-nums">
+              <span className="h-2 w-2 rounded-full bg-amber-400" aria-hidden="true" />
+              <span>
+                PARTIAL VERIFICATION · {totalPassedChecks}/{totalAllChecks} PASS
+              </span>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs font-mono font-semibold text-emerald-400 tabular-nums">
+              <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+              <span>
+                VERIFIED PASS · {totalPassedChecks}/{totalAllChecks} CHECKS
+              </span>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* B. DYNAMIC SUMMARY METRICS */}
+      <section aria-label="Security verification summary metrics">
+        <dl className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card">
+          <div className="p-5 space-y-1">
+            <dt className="text-xs font-medium text-muted-foreground">Verified Controls</dt>
+            <dd className="flex items-baseline gap-2.5">
+              <span className="font-display text-3xl sm:text-4xl text-foreground tabular-nums">
+                {passedControls}/{totalControls}
+              </span>
+              <span
+                className={cn(
+                  "font-mono text-xs tabular-nums",
+                  failedControls > 0 ? "text-red-400" : "text-emerald-400",
+                )}
+              >
+                {controlPassPercent}% PASS
+              </span>
+            </dd>
+            <p className="text-xs text-muted-foreground">
+              {failedControls > 0
+                ? `${failedControls} control failure${failedControls === 1 ? "" : "s"} flagged`
+                : notMeasuredControls > 0
+                  ? `${notMeasuredControls} control not measured`
+                  : "All enforcement requirements verified"}
+            </p>
+          </div>
+
