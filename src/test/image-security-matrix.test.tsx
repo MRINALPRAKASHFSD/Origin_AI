@@ -183,3 +183,4 @@ describe("ImageSecurityVerificationSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Show all traces" }));
     expect(screen.getByRole("button", { name: "Hide all traces" })).toBeInTheDocument();
   });
+});
