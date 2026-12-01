@@ -333,3 +333,40 @@ export async function buildImageVerificationPdf(
         "Flat-Block Structure",
         typeof sm?.flatBlockRatio === "number"
           ? `${(sm.flatBlockRatio * 100).toFixed(1)}% flat 16x16 blocks; ${sm.quantizedColorCount ?? "N/A"} color buckets`
+          : "NOT MEASURED",
+        "Spatial uniformity & 12-bit color quantization diversity.",
+      ],
+      [
+        "Frequency Domain (2D-FFT)",
+        sm?.frequencyDomainStatus === "measured"
+          ? sm.frequencyDomainIndicators
+          : "NOT MEASURED — instrumentation not available",
+        "64x64 Hann-windowed 2D Radix-2 FFT azimuthal radial spectrum.",
+      ],
+      [
+        "SRM High-Pass Residual",
+        sm?.noiseResidualMetrics
+          ? `Var=${sm.noiseResidualMetrics.residualVariance}, SD=${sm.noiseResidualMetrics.residualStdDev}, Kurtosis=${sm.noiseResidualMetrics.residualKurtosis}`
+          : "NOT MEASURED — pixel decoding unavailable",
+        "3x3 2nd-order high-pass noise residual (edge/texture inclusive; not PRNU).",
+      ],
+      [
+        "Sensor PRNU Profile",
+        "NOT MEASURED — instrumentation not implemented",
+        "Requires reference frames from source camera sensor.",
+      ],
+    ],
+  );
+
+  if (res.metricApplicability && Object.keys(res.metricApplicability).length > 0) {
+    pdf.addSubHeading("4.1 Modality-Aware Metric Applicability Matrix");
+    pdf.addTable(
+      [
+        { header: "Metric", width: 150, mono: true },
+        { header: "Status", width: 96, isStatus: true },
+        { header: "Applicability Rationale", width: 278 },
+      ],
+      Object.values(res.metricApplicability).map((m) => [m.metric, m.status, m.reason]),
+    );
+  }
+
