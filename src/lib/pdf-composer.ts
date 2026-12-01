@@ -412,3 +412,58 @@ export class PdfReportComposer {
       font: this.fontBold,
       color: COLORS.ink,
     });
+
+    this.y -= 17;
+    this.page.drawLine({
+      start: { x: PAGE_MARGIN, y: this.y },
+      end: { x: PAGE_MARGIN + CONTENT_WIDTH, y: this.y },
+      thickness: 0.6,
+      color: COLORS.border,
+    });
+    this.y -= 8;
+
+    for (const line of subLines) {
+      this.page.drawText(line, {
+        x: PAGE_MARGIN,
+        y: this.y - 8,
+        size: 8.5,
+        font: this.fontRegular,
+        color: COLORS.muted,
+      });
+      this.y -= 11.5;
+    }
+    if (subLines.length > 0) this.y -= 3;
+  }
+
+  addSubHeading(title: string): void {
+    this.ensureSpace(36);
+    this.y -= 4;
+    this.page.drawText(sanitizePdfText(title), {
+      x: PAGE_MARGIN,
+      y: this.y - 9,
+      size: 9.5,
+      font: this.fontBold,
+      color: COLORS.ink,
+    });
+    this.y -= 15;
+  }
+
+  addParagraph(text: string, options?: { size?: number; muted?: boolean; indent?: number }): void {
+    const size = options?.size ?? 8.75;
+    const lineHeight = size + 3.5;
+    const indent = options?.indent ?? 0;
+    const lines = this.wrapString(text, this.fontRegular, size, CONTENT_WIDTH - indent);
+
+    for (const line of lines) {
+      this.ensureSpace(lineHeight + 2);
+      if (line) {
+        this.page.drawText(line, {
+          x: PAGE_MARGIN + indent,
+          y: this.y - size,
+          size,
+          font: this.fontRegular,
+          color: options?.muted ? COLORS.muted : COLORS.ink,
+        });
+      }
+      this.y -= lineHeight;
+    }
