@@ -768,3 +768,58 @@ export class PdfReportComposer {
     for (let i = 0; i < totalPages; i += 1) {
       const p = pages[i]!;
 
+      // Subtle top running header on pages 2..N
+      if (i > 0) {
+        p.drawText(sanitizePdfText(`${params.brandName.toUpperCase()}  |  ${params.shortLabel}`), {
+          x: PAGE_MARGIN,
+          y: PAGE_HEIGHT - 28,
+          size: 7.5,
+          font: this.fontMono,
+          color: COLORS.lightMuted,
+        });
+        const cleanReportLabel = sanitizePdfText(`Report ID: ${params.scanId}`);
+        p.drawText(cleanReportLabel, {
+          x: PAGE_MARGIN + CONTENT_WIDTH - this.fontMono.widthOfTextAtSize(cleanReportLabel, 7.5),
+          y: PAGE_HEIGHT - 28,
+          size: 7.5,
+          font: this.fontMono,
+          color: COLORS.lightMuted,
+        });
+        p.drawLine({
+          start: { x: PAGE_MARGIN, y: PAGE_HEIGHT - 34 },
+          end: { x: PAGE_MARGIN + CONTENT_WIDTH, y: PAGE_HEIGHT - 34 },
+          thickness: 0.45,
+          color: COLORS.border,
+        });
+      }
+
+      // Consistent footer on every page
+      p.drawLine({
+        start: { x: PAGE_MARGIN, y: 38 },
+        end: { x: PAGE_MARGIN + CONTENT_WIDTH, y: 38 },
+        thickness: 0.5,
+        color: COLORS.border,
+      });
+
+      const leftText = sanitizePdfText(
+        `${params.brandName} · Forensic & Security Verification Report`,
+      );
+      const centerText = sanitizePdfText(`ID: ${params.scanId.slice(0, 12)}`);
+      const rightText = `Page ${i + 1} of ${totalPages}`;
+
+      p.drawText(leftText, {
+        x: PAGE_MARGIN,
+        y: 25,
+        size: 7.5,
+        font: this.fontRegular,
+        color: COLORS.lightMuted,
+      });
+
+      const centerWidth = this.fontMono.widthOfTextAtSize(centerText, 7.5);
+      p.drawText(centerText, {
+        x: PAGE_MARGIN + (CONTENT_WIDTH - centerWidth) / 2,
+        y: 25,
+        size: 7.5,
+        font: this.fontMono,
+        color: COLORS.lightMuted,
+      });
