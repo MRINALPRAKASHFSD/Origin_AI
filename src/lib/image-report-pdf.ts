@@ -688,3 +688,23 @@ export async function buildImageVerificationPdf(
       value:
         "2D-FFT spectral decomposition (NOT MEASURED); Camera sensor PRNU fixed-pattern noise (NOT MEASURED); Hardware Security Module (HSM) capture attestation (NOT MEASURED).",
     },
+  ]);
+
+  pdf.addSubHeading("9.1 Forensic & Methodological Limitations");
+  pdf.addBulletList([
+    ...(res.limitations ?? []),
+    "Absence of overt synthetic indicators does not prove human authorship or optical camera origin.",
+    "Post-processing (sharpening, denoising, social compression, re-encoding) alters pixel distributions and can mimic or obscure generation cues.",
+  ]);
+
+  pdf.addCalloutBox(
+    "Forensic & Legal Notice",
+    "Image-based AI detection and manipulation analysis rely on heuristic visual modeling and deterministic structural statistics. Results are indicative analytical estimates only and must never serve as the sole basis for legal, academic, disciplinary, employment, or copyright determinations. Security verification (40/40 controls) confirms engineering isolation and fail-closed system boundaries, not statistical classifier accuracy.",
+  );
+
+  return pdf.finalizeBytes({
+    brandName: BRAND.name,
+    scanId: data.scanId,
+    shortLabel: "IMAGE VERIFICATION REPORT",
+  });
+}
