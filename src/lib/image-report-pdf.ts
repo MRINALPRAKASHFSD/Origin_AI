@@ -250,3 +250,31 @@ export async function buildImageVerificationPdf(
       [
         "EXIF Orientation",
         fp?.orientation ? `Tag ${fp.orientation} (normalized)` : "Standard top-left (no rotation)",
+        "EXIF TIFF orientation tag inspection",
+        "PASS",
+      ],
+      [
+        "SHA-256 Digest",
+        fp?.sha256Hash ?? "Not recorded",
+        "Binary SHA-256 integrity hash",
+        fp?.sha256Hash ? "PASS" : "NOT_MEASURED",
+      ],
+      [
+        "Perceptual Hash",
+        sm?.perceptualHash ?? "Not recorded",
+        "64-bit gradient difference hash (dHash)",
+        sm?.perceptualHash ? "PASS" : "NOT_MEASURED",
+      ],
+    ],
+  );
+
+  // 4. METHODOLOGY, MEASURED FORENSIC METRICS & APPLICABILITY
+  pdf.addSectionHeading(
+    "4. Methodology, Structural Metrics & Modality Applicability",
+    "Deterministic pixel statistics alongside explicit reporting of unmeasured spectral/sensor instrumentation.",
+  );
+
+  const channelStatsSummary = sm?.channelStats
+    ? `R: mean=${sm.channelStats.r.mean} sd=${sm.channelStats.r.stdev} (H=${sm.channelStats.r.entropy ?? "N/A"}); G: mean=${sm.channelStats.g.mean} sd=${sm.channelStats.g.stdev} (H=${sm.channelStats.g.entropy ?? "N/A"}); B: mean=${sm.channelStats.b.mean} sd=${sm.channelStats.b.stdev} (H=${sm.channelStats.b.entropy ?? "N/A"})`
+    : "NOT MEASURED — decoded RGB channel statistics unavailable";
+
