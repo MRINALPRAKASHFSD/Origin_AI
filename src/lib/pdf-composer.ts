@@ -823,3 +823,17 @@ export class PdfReportComposer {
         font: this.fontMono,
         color: COLORS.lightMuted,
       });
+
+      const rightWidth = this.fontMono.widthOfTextAtSize(rightText, 7.5);
+      p.drawText(rightText, {
+        x: PAGE_MARGIN + CONTENT_WIDTH - rightWidth,
+        y: 25,
+        size: 7.5,
+        font: this.fontMono,
+        color: COLORS.muted,
+      });
+    }
+
+    return this.doc.save();
+  }
+}
