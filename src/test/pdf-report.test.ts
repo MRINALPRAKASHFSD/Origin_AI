@@ -309,3 +309,49 @@ describe("PDF Verification Report Exporter", () => {
       metadataObservations: [],
       limitations: [],
     };
+
+    const generated = await buildPdfReport({
+      id: "12345678-1234-4123-8123-1234567890ab",
+      created_at: "2026-12-02T07:05:00.000Z",
+      model: "AI Analysis Service",
+      input_text: "{}",
+      result: minimalResult,
+    });
+
+    expect(generated.mimeType).toBe("application/pdf");
+    expect(Buffer.from(generated.bytes.slice(0, 5)).toString("ascii")).toBe("%PDF-");
+    const doc = await PDFDocument.load(generated.bytes);
+    expect(doc.getPageCount()).toBeGreaterThanOrEqual(3);
+  });
+
+  it("also exports valid PDF reports for text scans", async () => {
+    const textResult: AnalysisResult = {
+      ai_likelihood: 24,
+      confidence: "medium",
+      verdict: "likely_human",
+      summary: "Varied sentence structure and personal lexical choices.",
+      signals: [
+        {
+          name: "Burstiness",
+          direction: "human",
+          explanation: "Sentence length variance matches human drafting.",
+        },
+      ],
+      segments: [
+        {
+          text: "Sample sentence.",
+          assessment: "human",
+          reason: "Natural phrasing.",
+        },
+      ],
+      limitations: ["Short text sample."],
+    };
+
+    const generated = await buildPdfReport({
+      id: "abcdef12-3456-4789-abcd-1234567890ef",
+      created_at: "2026-12-02T07:10:00.000Z",
+      model: "AI Analysis Service",
+      input_text: "Sample sentence.",
+      result: textResult,
+    });
+
