@@ -717,3 +717,54 @@ export class PdfReportComposer {
       const rowTop = this.y;
       const bg = r % 2 === 1 ? COLORS.zebraBg : rgb(1, 1, 1);
 
+      this.page.drawRectangle({
+        x: PAGE_MARGIN,
+        y: rowTop - rowHeight,
+        width: CONTENT_WIDTH,
+        height: rowHeight,
+        color: bg,
+        borderColor: COLORS.border,
+        borderWidth: 0.45,
+      });
+
+      let x = PAGE_MARGIN;
+      for (let c = 0; c < columns.length; c += 1) {
+        const col = columns[c]!;
+        if (col.isStatus && typeof row[c] === "string") {
+          this.drawStatusBadge(row[c] as string, x, rowTop, col.width);
+        } else {
+          const lines = wrappedCols[c]!;
+          let lineY = rowTop - 5 - fontSize;
+          for (const line of lines) {
+            if (line.text) {
+              this.page.drawText(line.text, {
+                x: x + 5,
+                y: lineY,
+                size: fontSize,
+                font: this.getFont(line.bold, line.mono),
+                color: line.muted ? COLORS.muted : COLORS.ink,
+              });
+            }
+            lineY -= lineHeight;
+          }
+        }
+        x += col.width;
+      }
+
+      this.y = rowTop - rowHeight;
+    }
+
+    this.y -= 10;
+  }
+
+  async finalizeBytes(params: {
+    brandName: string;
+    scanId: string;
+    shortLabel: string;
+  }): Promise<Uint8Array> {
+    const pages = this.doc.getPages();
+    const totalPages = pages.length;
+
+    for (let i = 0; i < totalPages; i += 1) {
+      const p = pages[i]!;
+
