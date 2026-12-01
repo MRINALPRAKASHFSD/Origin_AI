@@ -234,3 +234,32 @@ describe("PDF Verification Report Exporter", () => {
     expect(normalizedText).toContain("NOT MEASURED");
     expect(normalizedText).toContain("PENDING_LABELED_DATASET");
 
+    // Verify all 40 controls: ID, category, requirement, testPerformed, expectedResult, actualResult, evidenceRef, and status
+    for (const sc of VERIFIED_IMAGE_SECURITY_CONTROLS) {
+      expect(compactText).toContain(sc.id);
+      expect(compactText).toContain(sc.category.replace(/\s+/g, ""));
+      expect(compactText).toContain(sc.requirement.replace(/\s+/g, ""));
+      expect(compactText).toContain(sc.testPerformed.replace(/\s+/g, ""));
+      expect(compactText).toContain(sc.expectedResult.replace(/\s+/g, ""));
+      expect(compactText).toContain(sc.actualResult.replace(/\s+/g, ""));
+      expect(compactText).toContain(sc.evidenceRef.replace(/\s+/g, ""));
+      expect(compactText).toContain(sc.status.replace(/_/g, ""));
+    }
+
+    // Verify all 14 negative testing scenarios: scenario, expectedBehavior, actualBehavior, userFacingBehavior, securityImpact, status
+    for (const fb of VERIFIED_IMAGE_FAILURE_BOUNDARIES) {
+      expect(compactText).toContain(fb.scenario.replace(/\s+/g, ""));
+      expect(compactText).toContain(fb.expectedBehavior.replace(/\s+/g, ""));
+      expect(compactText).toContain(fb.actualBehavior.replace(/\s+/g, ""));
+      expect(compactText).toContain(fb.userFacingBehavior.replace(/\s+/g, ""));
+      expect(compactText).toContain(fb.securityImpact.replace(/\s+/g, ""));
+      expect(compactText).toContain(fb.status);
+    }
+
+    // Verify Markdown export remains operational alongside PDF export
+    const md = buildMarkdownReport(scanInput);
+    expect(md).toContain("## 14. Security Verification Matrix");
+    expect(md).toContain("`SEC-IMG-01`");
+    expect(md).toContain("`INT-IMG-06`");
+  });
+
