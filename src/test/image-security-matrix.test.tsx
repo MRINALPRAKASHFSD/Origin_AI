@@ -108,3 +108,38 @@ describe("ImageSecurityVerificationSection", () => {
     expect(screen.getByText("Showing 40 of 40 controls")).toBeInTheDocument();
   });
 
+  it("searches across control IDs, requirements, tests, and evidence references with clean recovery", () => {
+    render(
+      <ImageSecurityVerificationSection
+        securityControls={VERIFIED_IMAGE_SECURITY_CONTROLS}
+        failureBoundaries={VERIFIED_IMAGE_FAILURE_BOUNDARIES}
+      />,
+    );
+
+    const searchBox = screen.getByRole("searchbox");
+
+    // Search by ID
+    fireEvent.change(searchBox, { target: { value: "STO-IMG-04" } });
+    expect(screen.getByText("Showing 1 of 40 controls")).toBeInTheDocument();
+    expect(screen.getAllByText("STO-IMG-04").length).toBeGreaterThanOrEqual(1);
+
+    // Search by testPerformed content
+    fireEvent.change(searchBox, { target: { value: "401/403/429" } });
+    expect(screen.getByText("Showing 1 of 40 controls")).toBeInTheDocument();
+    expect(screen.getAllByText("SEC-IMG-05").length).toBeGreaterThanOrEqual(1);
+
+    // Clear via clear button
+    fireEvent.click(screen.getByRole("button", { name: "Clear search query" }));
+    expect(screen.getByText("Showing 40 of 40 controls")).toBeInTheDocument();
+
+    // Empty state + reset filters
+    fireEvent.change(searchBox, { target: { value: "nonexistent-control-xyz" } });
+    expect(screen.getByText("Showing 0 of 40 controls")).toBeInTheDocument();
+    expect(
+      screen.getByText("No security controls match your current filters."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Reset filters" })[0]!);
+    expect(screen.getByText("Showing 40 of 40 controls")).toBeInTheDocument();
+  });
+
