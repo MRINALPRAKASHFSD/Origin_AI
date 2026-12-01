@@ -567,3 +567,54 @@ export class PdfReportComposer {
         color: COLORS.muted,
       });
 
+      for (const line of lines) {
+        if (line) {
+          this.page.drawText(line, {
+            x: PAGE_MARGIN + 13,
+            y: this.y - size,
+            size,
+            font: this.fontRegular,
+            color: COLORS.ink,
+          });
+        }
+        this.y -= lineHeight;
+      }
+      this.y -= 1.5;
+    }
+    this.y -= 4;
+  }
+
+  private wrapCellInput(
+    cell: TableCellInput,
+    col: PdfTableColumn,
+    fontSize: number,
+  ): WrappedCellLine[] {
+    const maxWidth = Math.max(20, col.width - 10);
+    if (typeof cell === "string") {
+      const font = this.getFont(col.bold, col.mono);
+      return this.wrapString(cell, font, fontSize, maxWidth).map((text) => ({
+        text,
+        bold: Boolean(col.bold),
+        mono: Boolean(col.mono),
+        muted: false,
+      }));
+    }
+
+    const lines: WrappedCellLine[] = [];
+    for (const seg of cell) {
+      const isBold = seg.bold ?? col.bold ?? false;
+      const isMono = seg.mono ?? col.mono ?? false;
+      const font = this.getFont(isBold, isMono);
+      const wrapped = this.wrapString(seg.text, font, fontSize, maxWidth);
+      for (const line of wrapped) {
+        lines.push({
+          text: line,
+          bold: isBold,
+          mono: isMono,
+          muted: Boolean(seg.muted),
+        });
+      }
+    }
+    return lines.length > 0 ? lines : [{ text: "", bold: false, mono: false, muted: false }];
+  }
+
