@@ -49,3 +49,52 @@ const WINANSI_MAP: Record<string, string> = {
   "\u200B": "",
 };
 
+/**
+ * Replaces Unicode characters outside WinAnsi with ASCII-safe equivalents
+ * so StandardFonts never throw encoding errors on filenames or LLM text.
+ */
+export function sanitizePdfText(raw: unknown): string {
+  if (raw === null || raw === undefined) return "";
+  const str = String(raw);
+  let out = "";
+  for (const ch of str) {
+    if (ch in WINANSI_MAP) {
+      out += WINANSI_MAP[ch];
+      continue;
+    }
+    const code = ch.charCodeAt(0);
+    if (ch === "\n" || ch === "\r" || ch === "\t") {
+      out += ch === "\t" ? "  " : ch;
+    } else if (code >= 0x20 && code <= 0xff) {
+      out += ch;
+    } else {
+      out += "?";
+    }
+  }
+  return out.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+}
+
+export interface CellSegment {
+  text: string;
+  bold?: boolean;
+  mono?: boolean;
+  muted?: boolean;
+}
+
+export type TableCellInput = string | CellSegment[];
+
+export interface PdfTableColumn {
+  header: string;
+  width: number;
+  mono?: boolean;
+  bold?: boolean;
+  isStatus?: boolean;
+}
+
+interface WrappedCellLine {
+  text: string;
+  bold: boolean;
+  mono: boolean;
+  muted: boolean;
+}
+
