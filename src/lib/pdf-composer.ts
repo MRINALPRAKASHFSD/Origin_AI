@@ -467,3 +467,54 @@ export class PdfReportComposer {
       }
       this.y -= lineHeight;
     }
+    this.y -= 4;
+  }
+
+  addCalloutBox(title: string, body: string): void {
+    const titleStr = sanitizePdfText(title);
+    const bodyLines = this.wrapString(body, this.fontRegular, 8.25, CONTENT_WIDTH - 20);
+    const lineHeight = 11.2;
+    const boxHeight = 20 + bodyLines.length * lineHeight + 6;
+    this.ensureSpace(boxHeight + 6);
+
+    this.page.drawRectangle({
+      x: PAGE_MARGIN,
+      y: this.y - boxHeight,
+      width: CONTENT_WIDTH,
+      height: boxHeight,
+      color: COLORS.surface,
+      borderColor: COLORS.border,
+      borderWidth: 0.75,
+    });
+
+    this.page.drawText(titleStr, {
+      x: PAGE_MARGIN + 10,
+      y: this.y - 14,
+      size: 8.5,
+      font: this.fontBold,
+      color: COLORS.ink,
+    });
+
+    let lineY = this.y - 26;
+    for (const line of bodyLines) {
+      if (line) {
+        this.page.drawText(line, {
+          x: PAGE_MARGIN + 10,
+          y: lineY,
+          size: 8.25,
+          font: this.fontRegular,
+          color: COLORS.muted,
+        });
+      }
+      lineY -= lineHeight;
+    }
+
+    this.y -= boxHeight + 8;
+  }
+
+  addKeyValueRows(items: Array<{ label: string; value: string; monoValue?: boolean }>): void {
+    const labelColW = 158;
+    const valColW = CONTENT_WIDTH - labelColW - 12;
+    const fontSize = 8.4;
+    const lineHeight = 11.5;
+
