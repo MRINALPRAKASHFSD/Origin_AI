@@ -1,0 +1,51 @@
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+
+export const PAGE_WIDTH = 612; // US Letter width in pt
+export const PAGE_HEIGHT = 792; // US Letter height in pt
+export const PAGE_MARGIN = 44;
+export const CONTENT_WIDTH = PAGE_WIDTH - PAGE_MARGIN * 2; // 524 pt
+export const TOP_BODY_Y = PAGE_HEIGHT - 54;
+export const FOOTER_SAFE_Y = 52;
+
+const COLORS = {
+  ink: rgb(0.09, 0.1, 0.12),
+  muted: rgb(0.36, 0.39, 0.43),
+  lightMuted: rgb(0.55, 0.58, 0.62),
+  border: rgb(0.84, 0.86, 0.89),
+  surface: rgb(0.96, 0.97, 0.98),
+  headerBg: rgb(0.09, 0.1, 0.12),
+  headerText: rgb(0.97, 0.98, 0.98),
+  limeAccent: rgb(0.68, 0.84, 0.08),
+  tableHeaderBg: rgb(0.93, 0.94, 0.96),
+  zebraBg: rgb(0.985, 0.987, 0.99),
+  passBg: rgb(0.91, 0.98, 0.94),
+  passText: rgb(0.03, 0.44, 0.28),
+  failBg: rgb(0.99, 0.92, 0.92),
+  failText: rgb(0.7, 0.12, 0.14),
+  warnBg: rgb(0.99, 0.96, 0.89),
+  warnText: rgb(0.66, 0.38, 0.04),
+};
+
+const WINANSI_MAP: Record<string, string> = {
+  "\u2018": "'",
+  "\u2019": "'",
+  "\u201C": '"',
+  "\u201D": '"',
+  "\u2013": "-",
+  "\u2014": "--",
+  "\u2026": "...",
+  "\u2022": "-",
+  "\u2265": ">=",
+  "\u2264": "<=",
+  "\u2248": "~",
+  "\u2192": "->",
+  "\u2190": "<-",
+  "\u2713": "[PASS]",
+  "\u2714": "[PASS]",
+  "\u2715": "[FAIL]",
+  "\u03BC": "mu",
+  "\u03C3": "sigma",
+  "\u00A0": " ",
+  "\u200B": "",
+};
+
