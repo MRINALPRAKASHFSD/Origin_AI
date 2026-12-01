@@ -357,3 +357,58 @@ export class PdfReportComposer {
       borderWidth: 0.6,
     });
 
+    const halfW = CONTENT_WIDTH / 2;
+    for (let i = 0; i < params.metadataItems.length; i += 1) {
+      const item = params.metadataItems[i]!;
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const cellX = PAGE_MARGIN + 10 + col * halfW;
+      const cellY = this.y - 15 - row * 16;
+
+      this.page.drawText(sanitizePdfText(`${item.label}:`), {
+        x: cellX,
+        y: cellY,
+        size: 8,
+        font: this.fontBold,
+        color: COLORS.muted,
+      });
+
+      const labelWidth = this.fontBold.widthOfTextAtSize(sanitizePdfText(`${item.label}: `), 8);
+      const avail = halfW - labelWidth - 18;
+      const valLines = this.wrapString(item.value, this.fontRegular, 8, Math.max(40, avail));
+      this.page.drawText(valLines[0] ?? "", {
+        x: cellX + labelWidth + 2,
+        y: cellY,
+        size: 8,
+        font: this.fontRegular,
+        color: COLORS.ink,
+      });
+    }
+
+    this.y -= metaHeight + 14;
+  }
+
+  addSectionHeading(title: string, subtitle?: string): void {
+    const subLines = subtitle
+      ? this.wrapString(subtitle, this.fontRegular, 8.5, CONTENT_WIDTH)
+      : [];
+    // Keep heading together with at least 48pt of following body content
+    const minBlock = 26 + subLines.length * 11 + 48;
+    this.ensureSpace(minBlock);
+
+    this.y -= 4;
+    this.page.drawRectangle({
+      x: PAGE_MARGIN,
+      y: this.y - 14,
+      width: 3,
+      height: 14,
+      color: COLORS.limeAccent,
+    });
+
+    this.page.drawText(sanitizePdfText(title), {
+      x: PAGE_MARGIN + 9,
+      y: this.y - 11,
+      size: 11.5,
+      font: this.fontBold,
+      color: COLORS.ink,
+    });
