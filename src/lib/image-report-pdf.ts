@@ -410,3 +410,49 @@ export async function buildImageVerificationPdf(
     "Modality-gated forensic signals, consistency analysis, computational anomaly checks, and region observations.",
   );
 
+  if (res.evidenceSignals && res.evidenceSignals.length > 0) {
+    pdf.addTable(
+      [
+        { header: "Signal & Category", width: 118 },
+        { header: "Assessment", width: 104 },
+        { header: "Evidence Explanation & Location", width: 248 },
+        { header: "Delta", width: 54, mono: true },
+      ],
+      res.evidenceSignals.map((s) => [
+        [
+          { text: s.signal, bold: true },
+          { text: `${s.category}${s.applicability ? ` (${s.applicability})` : ""}`, muted: true },
+        ],
+        `${s.assessment.replace(/_/g, " ").toUpperCase()}\nStrength: ${s.strength.toUpperCase()}`,
+        `${s.explanation}${s.location ? ` [Location: ${s.location}]` : ""}`,
+        s.scoreContribution > 0 ? `+${s.scoreContribution}` : String(s.scoreContribution),
+      ]),
+    );
+  } else if (res.signals && res.signals.length > 0) {
+    pdf.addTable(
+      [
+        { header: "Signal", width: 140, bold: true },
+        { header: "Severity / Conf.", width: 92, mono: true },
+        { header: "Observation & Location", width: 292 },
+      ],
+      res.signals.map((s) => [
+        `${s.title} (${s.category})`,
+        `${s.severity} / ${s.confidence}`,
+        `${s.observation}${s.location ? ` [${s.location}]` : ""}`,
+      ]),
+    );
+  } else if (res.findings && res.findings.length > 0) {
+    pdf.addTable(
+      [
+        { header: "Finding", width: 150, bold: true },
+        { header: "Impact", width: 76, mono: true },
+        { header: "Detail", width: 298 },
+      ],
+      res.findings.map((f) => [
+        `${f.title} (${f.category})`,
+        f.significance.toUpperCase(),
+        f.detail,
+      ]),
+    );
+  }
+
