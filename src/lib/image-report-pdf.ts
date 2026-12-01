@@ -370,3 +370,43 @@ export async function buildImageVerificationPdf(
     );
   }
 
+  if (res.evidenceTaxonomy) {
+    pdf.addSubHeading("4.2 Structured Evidence Taxonomy");
+    const tax = res.evidenceTaxonomy;
+    const taxRows: Array<[string, string]> = [
+      [
+        `Directly Measured (${tax.directlyMeasuredCharacteristics.length})`,
+        tax.directlyMeasuredCharacteristics.join(" | ") || "None recorded.",
+      ],
+      [
+        `Potential Indicators (${tax.potentialForensicIndicators.length})`,
+        tax.potentialForensicIndicators.join(" | ") || "None isolated.",
+      ],
+      [
+        `Interpretative Obs. (${tax.interpretativeObservations.length})`,
+        tax.interpretativeObservations.join(" | ") || "None recorded.",
+      ],
+      [
+        `Contextual Obs. (${tax.contextualObservations.length})`,
+        tax.contextualObservations.join(" | ") || "None recorded.",
+      ],
+      [
+        `Unavailable / Unverified (${tax.unavailableOrUnverifiedEvidence.length})`,
+        tax.unavailableOrUnverifiedEvidence.join(" | ") || "None recorded.",
+      ],
+    ];
+    pdf.addTable(
+      [
+        { header: "Evidence Class", width: 150, bold: true },
+        { header: "Categorized Items", width: 374 },
+      ],
+      taxRows,
+    );
+  }
+
+  // 5. FORENSIC FINDINGS, VISUAL EVIDENCE & ANOMALY DETECTION
+  pdf.addSectionHeading(
+    "5. Forensic Findings, Visual Evidence & Local Anomalies",
+    "Modality-gated forensic signals, consistency analysis, computational anomaly checks, and region observations.",
+  );
+
