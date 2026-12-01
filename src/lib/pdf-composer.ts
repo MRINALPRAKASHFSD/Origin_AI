@@ -204,3 +204,54 @@ export class PdfReportComposer {
               chunk = ch;
             }
           }
+          current = chunk;
+        }
+      }
+
+      if (current.trimEnd()) {
+        result.push(current.trimEnd());
+      }
+    }
+
+    return result.length > 0 ? result : [""];
+  }
+
+  addCoverHeader(params: {
+    brandName: string;
+    reportTitle: string;
+    subtitle: string;
+    scanId: string;
+    verdictLabel: string;
+    confidence: string;
+    aiLikelihood: number;
+    scoreSemanticsNote: string;
+    metadataItems: Array<{ label: string; value: string }>;
+  }): void {
+    const boxTop = PAGE_HEIGHT - 36;
+    const headerHeight = 86;
+
+    this.page.drawRectangle({
+      x: PAGE_MARGIN,
+      y: boxTop - headerHeight,
+      width: CONTENT_WIDTH,
+      height: headerHeight,
+      color: COLORS.headerBg,
+    });
+
+    // Restrained lime top stripe
+    this.page.drawRectangle({
+      x: PAGE_MARGIN,
+      y: boxTop - 3,
+      width: CONTENT_WIDTH,
+      height: 3,
+      color: COLORS.limeAccent,
+    });
+
+    this.page.drawText(sanitizePdfText(params.brandName.toUpperCase()), {
+      x: PAGE_MARGIN + 16,
+      y: boxTop - 22,
+      size: 9,
+      font: this.fontMonoBold,
+      color: COLORS.limeAccent,
+    });
+
