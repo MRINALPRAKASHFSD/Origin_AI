@@ -1,12 +1,12 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { getScan, deleteScan } from "@/lib/scans.functions";
 import { getAssetDownloadUrl } from "@/lib/assets.functions";
 import { getGuestToken } from "@/lib/guest";
-import { buildMarkdownReport } from "@/lib/report";
+import { buildMarkdownReport, buildPdfReport } from "@/lib/report";
 import {
   buildVerificationReportData,
   type VerificationReportData,
@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ImageSecurityVerificationSection } from "@/components/ImageSecurityVerificationSection";
 import { cn } from "@/lib/utils";
 import { type AnalysisResult, type Assessment, type Direction } from "@/lib/analysis";
 import type { ImageAnalysisResult } from "@/lib/image-analysis";
@@ -83,6 +84,8 @@ function ReportPage() {
   const qc = useQueryClient();
   const fetchScan = useServerFn(getScan);
   const del = useServerFn(deleteScan);
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const pdfLockRef = useRef(false);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["scans", id],
@@ -118,7 +121,7 @@ function ReportPage() {
     navigate({ to: "/history" });
   }
 
-  function download() {
+  function downloadMarkdown() {
     const md = buildMarkdownReport({
       id: data!.id,
       created_at: data!.created_at,
@@ -131,7 +134,35 @@ function ReportPage() {
     a.href = url;
     a.download = `origin-verification-report-${id.slice(0, 8)}.md`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function downloadPdf() {
+    if (pdfLockRef.current || isDownloadingPdf || !data) return;
+    pdfLockRef.current = true;
+    setIsDownloadingPdf(true);
+    try {
+      const { bytes, filename, mimeType } = await buildPdfReport({
+        id: data.id,
+        created_at: data.created_at,
+        model: data.model,
+        input_text: data.input_text,
+        result: data.result as never,
+      });
+      const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success("PDF verification report downloaded.");
+    } catch {
+      toast.error("Could not generate PDF report. Please try again.");
+    } finally {
+      pdfLockRef.current = false;
+      setIsDownloadingPdf(false);
+    }
   }
 
   const isImage =
@@ -151,7 +182,9 @@ function ReportPage() {
         scanId={data.id}
         report={imageReport}
         onRemove={remove}
-        onDownload={download}
+        onDownloadPdf={downloadPdf}
+        onDownloadMarkdown={downloadMarkdown}
+        isDownloadingPdf={isDownloadingPdf}
       />
     );
   }
@@ -166,7 +199,14 @@ function ReportPage() {
   });
 
   return (
-    <TextReportView scanId={data.id} report={textReport} onRemove={remove} onDownload={download} />
+    <TextReportView
+      scanId={data.id}
+      report={textReport}
+      onRemove={remove}
+      onDownloadPdf={downloadPdf}
+      onDownloadMarkdown={downloadMarkdown}
+      isDownloadingPdf={isDownloadingPdf}
+    />
   );
 }
 
@@ -177,14 +217,17 @@ function ImageReportView({
   scanId,
   report,
   onRemove,
-  onDownload,
+  onDownloadPdf,
+  onDownloadMarkdown,
+  isDownloadingPdf,
 }: {
   scanId: string;
   report: ImageVerificationReportData;
   onRemove: () => void;
-  onDownload: () => void;
+  onDownloadPdf: () => void;
+  onDownloadMarkdown: () => void;
+  isDownloadingPdf: boolean;
 }) {
-  const [activeCategory, setActiveCategory] = useState<string>("All");
   const [previewSignedUrl, setPreviewSignedUrl] = useState<string | null>(null);
   const fetchDownload = useServerFn(getAssetDownloadUrl);
 
@@ -201,16 +244,6 @@ function ImageReportView({
         .catch(() => undefined);
     }
   }, [res.storage?.assetId, fetchDownload]);
-
-  const filteredControls =
-    activeCategory === "All"
-      ? report.securityControls
-      : report.securityControls.filter((c) => c.category === activeCategory);
-
-  const categories = [
-    "All",
-    ...Array.from(new Set(report.securityControls.map((c) => c.category))),
-  ];
 
   return (
     <main className="mx-auto max-w-6xl px-4 sm:px-6 py-10 space-y-8">
@@ -238,11 +271,26 @@ function ImageReportView({
           <Button
             variant="outline"
             size="sm"
-            onClick={onDownload}
+            disabled={isDownloadingPdf}
+            aria-busy={isDownloadingPdf}
+            onClick={onDownloadPdf}
             className="gap-1.5 cursor-pointer"
           >
-            <Download className="h-4 w-4" />
-            <span>Download report</span>
+            {isDownloadingPdf ? (
+              <Clock className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            <span>{isDownloadingPdf ? "Generating PDF…" : "Download PDF Report"}</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onDownloadMarkdown}
+            className="gap-1.5 cursor-pointer"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Download Markdown Report</span>
           </Button>
           <Button
             variant="outline"
@@ -338,8 +386,16 @@ function ImageReportView({
                 />
               </div>
               <div className="mt-2 flex justify-between text-[11px] text-muted-foreground font-mono">
-                <span>Human Est: {report.humanLikelihood}%</span>
-                <span>Calibrated Forensic Estimate</span>
+                <span>
+                  {report.humanLikelihood !== null
+                    ? `Human Est: ${report.humanLikelihood}%`
+                    : "Human Prob: Uncalibrated"}
+                </span>
+                <span>
+                  {report.scoreSemantics.calibrationStatus === "calibrated"
+                    ? "Calibrated Forensic Estimate"
+                    : "Uncalibrated Heuristic Index"}
+                </span>
               </div>
             </div>
 
@@ -866,17 +922,14 @@ function ImageReportView({
                   <tr>
                     <td className="py-3 px-3 font-medium">Local Anomaly Count</td>
                     <td className="py-3 px-3 font-mono">
-                      {
-                        (
-                          res.signals?.filter(
-                            (s) => s.severity === "HIGH" || s.severity === "MEDIUM",
-                          ) ?? []
-                        ).length
-                      }{" "}
-                      anomaly regions (High/Medium severity)
+                      {res.anomalyDetection
+                        ? res.anomalyDetection.status === "completed"
+                          ? `${res.anomalyDetection.anomalyCount} computational anomaly block${res.anomalyDetection.anomalyCount === 1 ? "" : "s"}`
+                          : `${res.anomalyDetection.status.replace("_", " ")}`
+                        : "Not measured — legacy scan"}
                     </td>
                     <td className="py-3 px-3 text-muted-foreground">
-                      Localized structural/anatomical divergences
+                      4×4 spatial Laplacian/entropy Median-MAD z-score check
                     </td>
                   </tr>
                   <tr>
@@ -1253,98 +1306,11 @@ function ImageReportView({
         </TabsContent>
 
         {/* TAB 4: SECURITY MATRIX */}
-        <TabsContent value="security" className="space-y-6">
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-border pb-4">
-            {categories.map((cat) => (
-              <Button
-                key={cat}
-                variant={activeCategory === cat ? "default" : "outline"}
-                size="sm"
-                onClick={() => setActiveCategory(cat)}
-                className="text-xs h-7"
-              >
-                {cat}
-              </Button>
-            ))}
-          </div>
-
-          <div className="rounded-xl border border-border bg-card p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-base">
-                Verified Image Security Controls ({filteredControls.length})
-              </h3>
-              <Badge variant="outline" className="font-mono text-xs">
-                All Controls Verified
-              </Badge>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border text-muted-foreground font-mono">
-                  <tr>
-                    <th className="py-2 px-3">ID</th>
-                    <th className="py-2 px-3">Category</th>
-                    <th className="py-2 px-3">Security Requirement</th>
-                    <th className="py-2 px-3">Test Performed</th>
-                    <th className="py-2 px-3">Expected Result</th>
-                    <th className="py-2 px-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {filteredControls.map((sc) => (
-                    <tr key={sc.id} className="hover:bg-muted/20">
-                      <td className="py-2.5 px-3 font-mono text-primary font-medium">{sc.id}</td>
-                      <td className="py-2.5 px-3 font-medium">{sc.category}</td>
-                      <td className="py-2.5 px-3">{sc.requirement}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground">{sc.testPerformed}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground">{sc.expectedResult}</td>
-                      <td className="py-2.5 px-3">
-                        <Badge className="bg-emerald-500/10 text-emerald-500 font-mono text-[10px]">
-                          {sc.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Negative Failure Boundary Testing */}
-          <div className="rounded-xl border border-border bg-card p-6 space-y-4">
-            <h3 className="font-semibold text-base">
-              Image Negative Testing & Failure Boundaries ({report.failureBoundaries.length})
-            </h3>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-border text-muted-foreground font-mono">
-                  <tr>
-                    <th className="py-2 px-3">Scenario</th>
-                    <th className="py-2 px-3">Expected Safe Behavior</th>
-                    <th className="py-2 px-3">User-Facing Display</th>
-                    <th className="py-2 px-3">Security Impact</th>
-                    <th className="py-2 px-3">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {report.failureBoundaries.map((fb, idx) => (
-                    <tr key={idx} className="hover:bg-muted/20">
-                      <td className="py-2.5 px-3 font-medium text-foreground">{fb.scenario}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground">{fb.expectedBehavior}</td>
-                      <td className="py-2.5 px-3 font-mono text-muted-foreground">
-                        {fb.userFacingBehavior}
-                      </td>
-                      <td className="py-2.5 px-3 text-muted-foreground">{fb.securityImpact}</td>
-                      <td className="py-2.5 px-3">
-                        <Badge className="bg-emerald-500/10 text-emerald-500 font-mono text-[10px]">
-                          {fb.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+        <TabsContent value="security">
+          <ImageSecurityVerificationSection
+            securityControls={report.securityControls}
+            failureBoundaries={report.failureBoundaries}
+          />
         </TabsContent>
 
         {/* TAB 4: LIFECYCLE & INTEGRITY */}
@@ -1503,7 +1469,7 @@ function ImageReportView({
             </div>
           </div>
 
-          <div className="rounded-xl border border-primary/20 bg-primary/5 p-6 space-y-2">
+          <div className="rounded-xl border border-primary/20 bg-primary/5 p-6 space-y-3">
             <h4 className="font-semibold text-sm text-foreground">Forensic & Academic Notice</h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
               Image forensic examination relies on probabilistic visual pattern analysis. Modern
@@ -1512,6 +1478,14 @@ function ImageReportView({
               characteristics. Results are indicative forensic estimates only and should never be
               used as the sole criterion for punitive or legal determinations.
             </p>
+            <div className="pt-1">
+              <Link
+                to="/evaluation"
+                className="inline-flex items-center text-xs font-mono text-primary hover:underline"
+              >
+                View Internal Research Benchmark &amp; Calibration Audit &rarr;
+              </Link>
+            </div>
           </div>
         </TabsContent>
       </Tabs>
@@ -1526,12 +1500,16 @@ function TextReportView({
   scanId,
   report,
   onRemove,
-  onDownload,
+  onDownloadPdf,
+  onDownloadMarkdown,
+  isDownloadingPdf,
 }: {
   scanId: string;
   report: VerificationReportData;
   onRemove: () => void;
-  onDownload: () => void;
+  onDownloadPdf: () => void;
+  onDownloadMarkdown: () => void;
+  isDownloadingPdf: boolean;
 }) {
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [hoveredSegment, setHoveredSegment] = useState<number | null>(null);
@@ -1572,11 +1550,26 @@ function TextReportView({
           <Button
             variant="outline"
             size="sm"
-            onClick={onDownload}
+            disabled={isDownloadingPdf}
+            aria-busy={isDownloadingPdf}
+            onClick={onDownloadPdf}
             className="gap-1.5 cursor-pointer"
           >
-            <Download className="h-4 w-4" />
-            <span>Download report</span>
+            {isDownloadingPdf ? (
+              <Clock className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            <span>{isDownloadingPdf ? "Generating PDF…" : "Download PDF Report"}</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onDownloadMarkdown}
+            className="gap-1.5 cursor-pointer"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Download Markdown Report</span>
           </Button>
           <Button
             variant="outline"
