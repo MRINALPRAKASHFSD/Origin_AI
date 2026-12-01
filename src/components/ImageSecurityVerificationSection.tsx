@@ -323,3 +323,32 @@ export function ImageSecurityVerificationSection({
           </div>
         </div>
 
+        {/* Category Filter Navigation */}
+        <div className="space-y-3">
+          <div
+            role="group"
+            aria-label="Filter security controls by category"
+            className="flex flex-wrap items-center gap-2"
+          >
+            <button
+              type="button"
+              aria-pressed={activeCategory === "All"}
+              onClick={() => setActiveCategory("All")}
+              className={cn(
+                "inline-flex items-center gap-2 min-h-9 px-3 py-1.5 rounded-md border text-xs sm:text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                activeCategory === "All"
+                  ? "bg-primary text-primary-foreground border-primary font-medium"
+                  : "bg-card text-foreground/85 border-border hover:bg-secondary hover:text-foreground",
+              )}
+            >
+              <span>All</span>
+              <span
+                className={cn(
+                  "font-mono text-xs tabular-nums",
+                  activeCategory === "All" ? "text-primary-foreground/85" : "text-muted-foreground",
+                )}
+              >
+                {totalControls}
+              </span>
+            </button>
+
