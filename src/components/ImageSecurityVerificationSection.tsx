@@ -692,3 +692,57 @@ export function ImageSecurityVerificationSection({
         )}
       </section>
 
+      {/* E. NEGATIVE TESTING & FAILURE BOUNDARIES (VISUALLY SEPARATE AUDIT LEDGER) */}
+      <section
+        aria-labelledby={`${baseId}-boundaries-heading`}
+        className="pt-8 border-t border-border space-y-5"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <h3
+              id={`${baseId}-boundaries-heading`}
+              className="font-display text-2xl sm:text-3xl font-normal tracking-tight text-foreground"
+            >
+              Negative Testing & Failure Boundaries
+            </h3>
+            <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
+              Verified fault-injection, malformed input, and session isolation checks that fail
+              safely without leaking quotas or internal details.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Badge
+              variant="outline"
+              className={cn(
+                "font-mono text-xs tabular-nums px-2.5 py-1",
+                failedBoundaries > 0
+                  ? "border-destructive/45 bg-destructive/15 text-red-400"
+                  : "border-emerald-500/35 bg-emerald-500/10 text-emerald-400",
+              )}
+            >
+              {passedBoundaries}/{totalBoundaries} SCENARIOS PASS
+            </Badge>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={toggleAllBoundaries}
+              className="h-9 px-3 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              {allBoundariesExpanded ? "Hide all traces" : "Show all traces"}
+            </Button>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-border bg-card divide-y divide-border overflow-hidden">
+          {failureBoundaries.map((fb, idx) => {
+            const isExpanded = Boolean(expandedBoundaryIndices[idx]);
+            const traceId = `${baseId}-boundary-trace-${idx}`;
+            return (
+              <article key={fb.scenario} className="p-4 sm:p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <h4 className="text-sm sm:text-base font-semibold text-foreground leading-snug">
+                    {fb.scenario}
+                  </h4>
+
