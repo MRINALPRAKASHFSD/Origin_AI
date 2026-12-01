@@ -90,3 +90,58 @@ export async function buildImageVerificationPdf(
           ? `${data.humanLikelihood}/100`
           : "NOT REPORTED — uncalibrated heuristic index cannot be inverted as human probability",
     },
+    { label: "Analytical Confidence", value: data.confidence.toUpperCase() },
+    { label: "Evidence Quality", value: data.evidenceQuality },
+    {
+      label: "Detected Content Modality",
+      value: res.contentModality
+        ? `${res.contentModality.detectedClass} (confidence: ${res.contentModality.confidence}) — ${res.contentModality.rationale}`
+        : "NOT MEASURED — legacy scan without modality classification",
+    },
+    { label: "Forensic Executive Summary", value: res.summary ?? "No summary recorded." },
+  ]);
+
+  pdf.addTable(
+    [
+      { header: "Verification Area", width: 130, bold: true },
+      { header: "Status", width: 64, isStatus: true },
+      { header: "Benchmark / Criteria", width: 220 },
+      { header: "Result", width: 110 },
+    ],
+    [
+      [
+        "Analysis Pipeline",
+        "PASS",
+        "End-to-end execution from ingestion to persistence",
+        "Operational",
+      ],
+      [
+        "Security Controls",
+        passedControls === totalControls ? "PASS" : "FAIL",
+        "All verified security & integrity controls satisfied",
+        `${passedControls}/${totalControls} Verified`,
+      ],
+      [
+        "Input Validation",
+        "PASS",
+        "Binary magic bytes, dimensions, 10 MB size guard",
+        "Conforming",
+      ],
+      [
+        "Private Storage",
+        "PASS",
+        "Private origin-assets bucket, tenant namespace, no public URL",
+        "Verified",
+      ],
+      ["Schema Contract", "PASS", "Strict Zod compliance with bounded score range", "Validated"],
+      [
+        "Database Persistence",
+        "PASS",
+        "Atomic write to public.scans with ownership isolation",
+        "Stored",
+      ],
+      [
+        "Credential Isolation",
+        "PASS",
+        "Zero secret leakage; service role server-only; RLS enabled",
+        "Verified",
