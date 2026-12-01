@@ -65,3 +65,29 @@ export async function buildTextVerificationPdf(data: VerificationReportData): Pr
     );
   }
 
+  pdf.addSectionHeading(
+    "3. Security Verification Matrix",
+    `${passedControls}/${data.securityControls.length} controls verified.`,
+  );
+  pdf.addTable(
+    [
+      { header: "Category & Control", width: 140 },
+      { header: "Test Performed", width: 140 },
+      { header: "Expected & Actual Result", width: 184 },
+      { header: "Status", width: 60, isStatus: true },
+    ],
+    data.securityControls.map((sc) => [
+      [
+        { text: sc.category, bold: true },
+        { text: sc.control, muted: true },
+      ],
+      sc.testPerformed,
+      [
+        { text: `Expected: ${sc.expectedResult}`, muted: true },
+        { text: `Actual: ${sc.actualResult}` },
+      ],
+      sc.status,
+    ]),
+    { fontSize: 7.6 },
+  );
+
