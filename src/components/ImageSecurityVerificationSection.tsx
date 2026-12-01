@@ -381,3 +381,48 @@ export function ImageSecurityVerificationSection({
             })}
           </div>
 
+          {/* Active filter & expand utility row */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+              <span className="font-mono tabular-nums">
+                Showing {filteredControls.length} of {totalControls} controls
+              </span>
+              {activeCategory !== "All" && (
+                <span>
+                  · Category:{" "}
+                  <strong className="font-medium text-foreground">{activeCategory}</strong>
+                </span>
+              )}
+              {normalizedQuery.length > 0 && (
+                <span>
+                  · Query:{" "}
+                  <strong className="font-mono text-foreground">
+                    &ldquo;{searchQuery.trim()}&rdquo;
+                  </strong>
+                </span>
+              )}
+              {isFiltered && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="ml-1 font-medium text-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded px-1 py-0.5"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+
+            {filteredControls.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={toggleAllFilteredControls}
+                className="h-9 px-3 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                {allFilteredControlsExpanded ? "Collapse all details" : "Expand all details"}
+              </Button>
+            )}
+          </div>
+        </div>
+
