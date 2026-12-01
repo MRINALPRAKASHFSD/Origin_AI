@@ -150,3 +150,57 @@ export class PdfReportComposer {
     return false;
   }
 
+  private getFont(bold?: boolean, mono?: boolean): PDFFont {
+    if (mono) return bold ? this.fontMonoBold : this.fontMono;
+    return bold ? this.fontBold : this.fontRegular;
+  }
+
+  private wrapString(text: string, font: PDFFont, fontSize: number, maxWidth: number): string[] {
+    const clean = sanitizePdfText(text);
+    if (!clean) return [""];
+    const result: string[] = [];
+    const paragraphs = clean.split("\n");
+
+    for (const para of paragraphs) {
+      const trimmed = para.trimEnd();
+      if (!trimmed) {
+        result.push("");
+        continue;
+      }
+
+      const words = trimmed.split(/(\s+)/).filter((part) => part.length > 0);
+      let current = "";
+
+      for (const word of words) {
+        const isSpace = /^\s+$/.test(word);
+        if (isSpace) {
+          if (current.length > 0 && font.widthOfTextAtSize(current + " ", fontSize) <= maxWidth) {
+            current += " ";
+          }
+          continue;
+        }
+
+        const candidate = current ? `${current}${word}` : word;
+        if (font.widthOfTextAtSize(candidate, fontSize) <= maxWidth) {
+          current = candidate;
+          continue;
+        }
+
+        if (current) {
+          result.push(current.trimEnd());
+          current = "";
+        }
+
+        if (font.widthOfTextAtSize(word, fontSize) <= maxWidth) {
+          current = word;
+        } else {
+          // Break long unbroken tokens (URLs, file paths, hashes) at character boundaries
+          let chunk = "";
+          for (const ch of word) {
+            if (font.widthOfTextAtSize(chunk + ch, fontSize) <= maxWidth) {
+              chunk += ch;
+            } else {
+              if (chunk) result.push(chunk);
+              chunk = ch;
+            }
+          }
