@@ -98,3 +98,55 @@ interface WrappedCellLine {
   muted: boolean;
 }
 
+export class PdfReportComposer {
+  private doc!: PDFDocument;
+  private page!: PDFPage;
+  private y = TOP_BODY_Y;
+  private fontRegular!: PDFFont;
+  private fontBold!: PDFFont;
+  private fontMono!: PDFFont;
+  private fontMonoBold!: PDFFont;
+
+  private constructor() {}
+
+  static async create(meta: {
+    title: string;
+    subject: string;
+    createdAt?: string;
+  }): Promise<PdfReportComposer> {
+    const composer = new PdfReportComposer();
+    composer.doc = await PDFDocument.create();
+    composer.doc.setTitle(sanitizePdfText(meta.title));
+    composer.doc.setAuthor("Origin AI");
+    composer.doc.setSubject(sanitizePdfText(meta.subject));
+    composer.doc.setCreator("Origin AI Verification Engine");
+    composer.doc.setProducer("pdf-lib (Origin AI PDF Exporter)");
+    if (meta.createdAt) {
+      const parsed = new Date(meta.createdAt);
+      if (!Number.isNaN(parsed.getTime())) {
+        composer.doc.setCreationDate(parsed);
+      }
+    }
+
+    composer.fontRegular = await composer.doc.embedFont(StandardFonts.Helvetica);
+    composer.fontBold = await composer.doc.embedFont(StandardFonts.HelveticaBold);
+    composer.fontMono = await composer.doc.embedFont(StandardFonts.Courier);
+    composer.fontMonoBold = await composer.doc.embedFont(StandardFonts.CourierBold);
+
+    composer.addNewPage();
+    return composer;
+  }
+
+  private addNewPage(): void {
+    this.page = this.doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+    this.y = TOP_BODY_Y;
+  }
+
+  private ensureSpace(neededHeight: number): boolean {
+    if (this.y - neededHeight < FOOTER_SAFE_Y) {
+      this.addNewPage();
+      return true;
+    }
+    return false;
+  }
+
