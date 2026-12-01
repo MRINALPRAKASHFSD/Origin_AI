@@ -3,9 +3,10 @@ import {
   IMAGE_VERDICT_LABELS,
   type ImageAnalysisResult,
   type EvidenceQuality,
-  type ImageEvidenceSignal,
   type ImageFileProperties,
+  type ScoreSemantics,
 } from "./image-analysis";
+import { buildUncalibratedScoreSemantics } from "./image-metrics";
 import { calculateBenchmarkMetrics, type BenchmarkMetrics } from "./image-benchmark";
 
 export interface ImageSecurityControl {
@@ -50,7 +51,8 @@ export interface ImageVerificationReportData {
   verdict: string;
   verdictLabel: string;
   aiLikelihood: number;
-  humanLikelihood: number;
+  humanLikelihood: number | null;
+  scoreSemantics: ScoreSemantics;
   confidence: string;
   evidenceQuality: EvidenceQuality;
   summary: string;
@@ -715,7 +717,14 @@ export function buildImageVerificationReportData(scan: {
     (c) => c.status === "PASS",
   ).length;
   const aiLikelihood = scan.result.ai_likelihood;
-  const humanLikelihood = Math.max(0, Math.min(100, 100 - aiLikelihood));
+  const scoreSemantics =
+    scan.result.scoreSemantics ??
+    scan.result.signalAggregation?.scoreSemantics ??
+    buildUncalibratedScoreSemantics();
+  const humanLikelihood =
+    scoreSemantics.calibrationStatus === "calibrated" && scoreSemantics.humanProbabilitySupported
+      ? Math.max(0, Math.min(100, 100 - aiLikelihood))
+      : null;
 
   const evidenceSignals = scan.result.evidenceSignals ?? [];
   const supportingAiCount =
@@ -755,6 +764,7 @@ export function buildImageVerificationReportData(scan: {
     verdictLabel: IMAGE_VERDICT_LABELS[scan.result.verdict] ?? "Forensic Evaluation",
     aiLikelihood,
     humanLikelihood,
+    scoreSemantics,
     confidence: scan.result.confidence,
     evidenceQuality: scan.result.evidenceQuality ?? "GOOD",
     summary: scan.result.summary,
@@ -812,10 +822,15 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
     `| **Error & Failure Boundaries** | \`PASS\` | 14/14 negative test scenarios handled safely with quota release | Resilient |`,
     ``,
     `- **Assessment Verdict**: **${data.verdictLabel}**`,
-    `- **AI-Likelihood Index**: **${data.aiLikelihood}/100** (Calibrated forensic estimate)`,
-    `- **Human-Likelihood Index**: **${data.humanLikelihood}/100** (Complementary estimate)`,
+    `- **AI-Likelihood Index**: **${data.aiLikelihood}/100** (${data.scoreSemantics.calibrationStatus === "calibrated" ? "Calibrated probability estimate" : "Uncalibrated heuristic index — not a calibrated probability"})`,
+    `- **Human Probability Estimate**: ${data.humanLikelihood !== null ? `**${data.humanLikelihood}/100**` : "Not reported (uncalibrated AI index cannot be inverted as a calibrated human probability)"}`,
     `- **Analytical Confidence**: **${data.confidence.toUpperCase()}**`,
     `- **Evidence Quality**: **${data.evidenceQuality}**`,
+    ...(res.contentModality
+      ? [
+          `- **Detected Content Modality**: \`${res.contentModality.detectedClass}\` (confidence: \`${res.contentModality.confidence}\`)`,
+        ]
+      : []),
     `- **System Verification Score**: **${data.summaryScore.verifiedControls}/${data.summaryScore.totalControls} Verified Controls (${data.summaryScore.scorePercent}%)**`,
     ``,
     `---`,
@@ -847,8 +862,9 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
     `## 4. Confidence & Abstention Assessment`,
     ``,
     `- **Confidence Rating**: \`${res.confidence.toUpperCase()}\``,
-    `- **Assessment Basis**: Evaluated based on multi-signal convergence across 7 independent visual forensic categories.`,
-    `- **Abstention Policy**: The detector abstains with verdict \`Inconclusive\` whenever evidence is weak, contradictory, or insufficient to prevent false positive/negative bias.`,
+    `- **Score Semantics**: \`${data.scoreSemantics.kind}\` (\`${data.scoreSemantics.calibrationStatus}\`) — ${data.scoreSemantics.explanation}`,
+    `- **Assessment Basis**: ${res.signalAggregation?.confidenceBasis ?? "Evaluated based on correlation-dampened multi-signal convergence across applicable visual categories."}`,
+    `- **Abstention Policy**: The detector abstains with verdict \`Inconclusive\` whenever evidence is weak, single-source, contradictory, or inapplicable to the image modality.`,
     ``,
     `---`,
     ``,
@@ -863,8 +879,8 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
     `| **Aspect Ratio** | ${fp.aspectRatio} | Mathematical GCD aspect calculation | \`VERIFIED\` |`,
     `| **Megapixels** | ${fp.megapixels} MP | Deterministic calculation ((W × H) / 10^6) | \`VERIFIED\` |`,
     `| **Payload Size** | ${(fp.fileSize / 1024).toFixed(1)} KB | Verified against max limit (10 MB) | \`VERIFIED\` |`,
-    `| **Color Space** | ${fp.colorSpace ?? "sRGB"} | ICC profile / channel inspection | \`VERIFIED\` |`,
-    `| **Alpha Transparency** | ${fp.hasAlpha ? "Present (Alpha channel active)" : "Absent (Opaque image)"} | Channel transparency evaluation | \`VERIFIED\` |`,
+    `| **Color Space / Profile** | ${fp.colorProfile ?? fp.colorSpace ?? "untagged"} | Container ICC / color space inspection | \`VERIFIED\` |`,
+    `| **Alpha Transparency** | ${fp.hasAlpha ? (fp.hasMeaningfulTransparency ? `Present (${((fp.transparentPixelRatio ?? 0) * 100).toFixed(1)}% non-opaque)` : "Present (all-opaque pixels)") : "Absent (Opaque image)"} | Decoded alpha channel pixel evaluation | \`VERIFIED\` |`,
     `| **Channels & Depth** | ${fp.channels ?? 3} channels, ${fp.depth ?? "8-bit"} | Raster color depth inspection | \`VERIFIED\` |`,
     `| **Encoding Scan Mode** | ${fp.isProgressive ? "Progressive scan encoding" : "Baseline sequential encoding"} | Frame header scan marker inspection | \`VERIFIED\` |`,
     `| **EXIF Orientation** | ${fp.orientation ? `Orientation tag ${fp.orientation} (normalized)` : "Default top-left (no rotation required)"} | EXIF TIFF orientation tag inspection | \`VERIFIED\` |`,
@@ -878,19 +894,53 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
     ``,
     `| Structural Metric | Forensic Assessment | Technical Detail |`,
     `|---|---|---|`,
+    `| **Content Modality** | ${res.contentModality ? `\`${res.contentModality.detectedClass}\` (${res.contentModality.confidence})` : "Not classified"} | ${res.contentModality?.rationale ?? "Modality-aware applicability engine"} |`,
     `| **Resolution Tier** | ${qm.resolutionAssessment} | Categorized based on total active pixel volume |`,
-    `| **Compression Profile** | ${res.structuralMetrics?.compressionCharacteristics ?? qm.compressionIndicators} | Frequency quantization and encoder characteristics |`,
-    `| **Metadata Presence** | ${res.structuralMetrics?.metadataPresence ?? "Standard metadata evaluated"} | Auxiliary EXIF, ICC, and XMP segment inspection |`,
+    `| **Compression Profile** | ${res.structuralMetrics?.compressionCharacteristics ?? qm.compressionIndicators} | Container encoding marker inspection |`,
+    `| **Metadata Presence** | ${res.structuralMetrics?.metadataPresence ?? "No metadata recorded"} | Auxiliary EXIF, ICC, and XMP segment inspection |`,
     `| **EXIF Orientation Status** | ${res.structuralMetrics?.orientationLabel ?? "Standard top-left orientation"} | Hardware capture orientation flag evaluation |`,
-    `| **Dynamic Range & Mean (RGB)** | ${res.structuralMetrics?.channelStats ? `R: μ=${res.structuralMetrics.channelStats.r.mean} σ=${res.structuralMetrics.channelStats.r.stdev}, G: μ=${res.structuralMetrics.channelStats.g.mean} σ=${res.structuralMetrics.channelStats.g.stdev}, B: μ=${res.structuralMetrics.channelStats.b.mean} σ=${res.structuralMetrics.channelStats.b.stdev}` : "Visual dynamic range evaluated"} | Measured per-channel mean and standard deviation |`,
-    `| **Texture Entropy Density** | ${res.structuralMetrics?.entropy !== undefined ? `${res.structuralMetrics.entropy} bits/pixel` : "Visual entropy evaluated"} | Shannon entropy per pixel density |`,
-    `| **Noise & High-Frequency Profile** | ${res.structuralMetrics?.noiseEstimate ?? qm.noiseIndicators} | Evaluated via spatial 3x3 Laplacian convolution |`,
-    `| **Sharpness & Optical Focus** | ${qm.sharpnessBlur} | Focus plane continuity and edge gradient transitions |`,
-    `| **Visual Consistency** | ${qm.visualConsistency} | Chromatic coherence and global dynamic range balance |`,
+    `| **Dynamic Range & Mean (RGB)** | ${res.structuralMetrics?.channelStats ? `R: μ=${res.structuralMetrics.channelStats.r.mean} σ=${res.structuralMetrics.channelStats.r.stdev}, G: μ=${res.structuralMetrics.channelStats.g.mean} σ=${res.structuralMetrics.channelStats.g.stdev}, B: μ=${res.structuralMetrics.channelStats.b.mean} σ=${res.structuralMetrics.channelStats.b.stdev}` : "Not measured — pixel decoding unavailable"} | Measured per-channel population mean and standard deviation |`,
+    `| **Luminance Shannon Entropy** | ${res.structuralMetrics?.entropy !== undefined ? `${res.structuralMetrics.entropy} bits/pixel` : "Not measured — pixel decoding unavailable"} | Discrete 256-bin Shannon entropy (-sum p*log2(p)) |`,
+    `| **Spatial Laplacian Variance** | ${res.structuralMetrics?.noiseEstimate ?? qm.noiseIndicators} | Unclamped 3x3 discrete Laplacian spatial variation |`,
+    `| **Sobel Edge & Axis Alignment** | ${res.structuralMetrics?.edgeDensity !== undefined ? `Density ${(res.structuralMetrics.edgeDensity * 100).toFixed(1)}%, Axis-aligned ${((res.structuralMetrics.axisAlignedEdgeRatio ?? 0) * 100).toFixed(1)}%` : "Not measured"} | 3x3 Sobel gradient magnitude above 40/255 |`,
+    `| **Flat-Block & Palette Structure** | ${res.structuralMetrics?.flatBlockRatio !== undefined ? `${(res.structuralMetrics.flatBlockRatio * 100).toFixed(1)}% flat 16x16 blocks, ${res.structuralMetrics.quantizedColorCount ?? "N/A"} color buckets` : "Not measured"} | Spatial uniformity and 12-bit quantized color diversity |`,
+    `| **Sharpness & Optical Focus** | ${qm.sharpnessBlur} | Modality-gated qualitative optical review |`,
+    `| **Visual Consistency** | ${qm.visualConsistency} | Modality-gated qualitative visual review |`,
     `| **Decompression Bomb Guard** | Passed | Max 40 MP allocation limit enforced |`,
-    `| **Frequency-Domain Spectral Profile** | Not measured — instrumentation required | Requires dedicated native 2D-FFT spectral module |`,
+    `| **Frequency-Domain Spectral Profile** | ${res.structuralMetrics?.frequencyDomainStatus === "measured" ? res.structuralMetrics.frequencyDomainIndicators : "Not measured — instrumentation required"} | 64x64 Hann-windowed 2D Radix-2 FFT radial power spectrum |`,
+    `| **SRM High-Pass Noise Residual** | ${res.structuralMetrics?.noiseResidualMetrics ? `Variance=${res.structuralMetrics.noiseResidualMetrics.residualVariance}, Kurtosis=${res.structuralMetrics.noiseResidualMetrics.residualKurtosis}` : "Not measured — instrumentation required"} | 3x3 2nd-order high-pass residual (not isolated camera PRNU) |`,
     `| **Local Sub-Pixel Sensor Consistency** | Not measured — instrumentation required | Requires raw PRNU sensor noise fingerprinting |`,
     ``,
+    ...(res.metricApplicability
+      ? [
+          `### 6.1 Modality-Aware Metric Applicability`,
+          ``,
+          `| Metric | Applicability Status | Rationale |`,
+          `|---|---|---|`,
+          ...Object.values(res.metricApplicability).map(
+            (m) =>
+              `| \`${m.metric}\` | \`${m.status.toUpperCase()}\` | ${m.reason.replace(/\|/g, "\\|")} |`,
+          ),
+          ``,
+        ]
+      : []),
+    ...(res.evidenceTaxonomy
+      ? [
+          `### 6.2 Structured Evidence Taxonomy`,
+          ``,
+          `- **Directly Measured Characteristics**: ${res.evidenceTaxonomy.directlyMeasuredCharacteristics.length} item(s)`,
+          ...res.evidenceTaxonomy.directlyMeasuredCharacteristics.map((x) => `  - ${x}`),
+          `- **Potential Forensic Indicators**: ${res.evidenceTaxonomy.potentialForensicIndicators.length} item(s)`,
+          ...res.evidenceTaxonomy.potentialForensicIndicators.map((x) => `  - ${x}`),
+          `- **Interpretative Observations**: ${res.evidenceTaxonomy.interpretativeObservations.length} item(s)`,
+          ...res.evidenceTaxonomy.interpretativeObservations.map((x) => `  - ${x}`),
+          `- **Contextual Observations**: ${res.evidenceTaxonomy.contextualObservations.length} item(s)`,
+          ...res.evidenceTaxonomy.contextualObservations.map((x) => `  - ${x}`),
+          `- **Unavailable or Unverified Evidence**: ${res.evidenceTaxonomy.unavailableOrUnverifiedEvidence.length} item(s)`,
+          ...res.evidenceTaxonomy.unavailableOrUnverifiedEvidence.map((x) => `  - ${x}`),
+          ``,
+        ]
+      : []),
     `---`,
     ``,
     `## 7. Forensic Signal Analysis`,
@@ -960,15 +1010,39 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
 
   lines.push(`---`, ``, `## 9. Region-Level Findings`, ``);
 
+  if (res.anomalyDetection) {
+    lines.push(
+      `### Computational Local Anomaly Detection`,
+      `- **Computational Anomaly Status**: \`${res.anomalyDetection.status.toUpperCase()}\``,
+      `- **Method**: ${res.anomalyDetection.method} (\`${res.anomalyDetection.gridSize}\`, threshold \`|z| >= ${res.anomalyDetection.thresholdUsed}\`)`,
+      `- **Blocks Evaluated**: ${res.anomalyDetection.totalBlocksEvaluated}`,
+      `- **Detected Computational Anomalies**: ${res.anomalyDetection.anomalyCount}`,
+      ``,
+    );
+    if (res.anomalyDetection.anomalies.length > 0) {
+      lines.push(
+        `| Anomaly ID | Category | Region | Raw Score | Z-Score | Threshold | Severity | Provenance |`,
+        `|---|---|---|---|---|---|---|---|`,
+      );
+      res.anomalyDetection.anomalies.forEach((a) => {
+        lines.push(
+          `| \`${a.id}\` | \`${a.category}\` | ${a.location} | ${a.rawScore} | ${a.normalizedScore} | ${a.thresholdUsed} | \`${a.severity.toUpperCase()}\` | \`${a.metricProvenance}\` |`,
+        );
+      });
+      lines.push(``);
+    }
+  }
+
   if (res.regions.length > 0) {
-    lines.push(`| Region Examined | Assessment | Forensic Detail |`, `|---|---|---|`);
+    lines.push(`### Qualitative Region-Level Observations (Unverified by Pixel Thresholds)`, ``);
+    lines.push(`| Region Examined | Assessment | Qualitative Detail |`, `|---|---|---|`);
     res.regions.forEach((r) => {
       lines.push(
         `| **${r.region}** | \`${r.assessment.toUpperCase()}\` | ${r.detail.replace(/\|/g, "\\|")} |`,
       );
     });
-  } else {
-    lines.push(`*Global image analysis performed; no localized region anomalies isolated.*`);
+  } else if (!res.anomalyDetection) {
+    lines.push(`*Global image analysis performed; no localized region observations recorded.*`);
   }
 
   lines.push(
@@ -1033,19 +1107,21 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
     );
   }
 
+  const escCell = (val: string) => val.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+
   lines.push(
     ``,
     `---`,
     ``,
     `## 14. Security Verification Matrix`,
     ``,
-    `| ID | Category | Security Requirement | Test Performed | Expected Result | Actual Result | Status |`,
-    `|---|---|---|---|---|---|---|`,
+    `| ID | Category | Security Requirement | Test Performed | Expected Result | Actual Result | Evidence Reference | Status |`,
+    `|---|---|---|---|---|---|---|---|`,
   );
 
   data.securityControls.forEach((sc) => {
     lines.push(
-      `| \`${sc.id}\` | **${sc.category}** | ${sc.requirement} | ${sc.testPerformed} | ${sc.expectedResult} | ${sc.actualResult} | \`${sc.status}\` |`,
+      `| \`${sc.id}\` | **${escCell(sc.category)}** | ${escCell(sc.requirement)} | ${escCell(sc.testPerformed)} | ${escCell(sc.expectedResult)} | ${escCell(sc.actualResult)} | \`${escCell(sc.evidenceRef)}\` | \`${sc.status}\` |`,
     );
   });
 
@@ -1115,7 +1191,7 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
 
   data.failureBoundaries.forEach((fb) => {
     lines.push(
-      `| ${fb.scenario} | ${fb.expectedBehavior} | ${fb.actualBehavior} | ${fb.userFacingBehavior} | ${fb.securityImpact} | \`${fb.status}\` |`,
+      `| ${escCell(fb.scenario)} | ${escCell(fb.expectedBehavior)} | ${escCell(fb.actualBehavior)} | ${escCell(fb.userFacingBehavior)} | ${escCell(fb.securityImpact)} | \`${fb.status}\` |`,
     );
   });
 
@@ -1146,6 +1222,9 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
     );
   });
 
+  const fmtMs = (v?: number) =>
+    typeof v === "number" ? `${v} ms` : "*Not measured — runtime timing not recorded*";
+
   lines.push(
     ``,
     `---`,
@@ -1154,11 +1233,12 @@ export function buildImageMarkdownVerificationReport(data: ImageVerificationRepo
     ``,
     `| Metric | Observed Value | Measurement Notes |`,
     `|---|---|---|`,
-    `| End-to-End Image Pipeline | 1.8s - 3.8s | Ingestion, validation, upload, inference, and persistence roundtrip |`,
-    `| Image Validation Latency | 8 - 25 ms | Binary header signature and dimension parsing |`,
-    `| Private Storage Upload Latency | 75 - 180 ms | Upload to Supabase Storage private bucket |`,
-    `| Inference Engine Roundtrip | 1.2s - 2.8s | Multimodal analysis and JSON structured generation |`,
-    `| Database Persistence Latency | 20 - 45 ms | Single roundtrip PostgreSQL write via Supabase client |`,
+    `| End-to-End Image Pipeline | ${fmtMs(res.timings?.totalMs)} | Ingestion, validation, upload, inference, and persistence roundtrip |`,
+    `| Image Validation Latency | ${fmtMs(res.timings?.validationMs)} | Binary header signature and dimension parsing |`,
+    `| Normalization & Metric Computation | ${fmtMs(res.timings?.normalizationMs)} | Pixel metric computation, modality check, and inference encoding |`,
+    `| Private Storage Upload Latency | ${fmtMs(res.timings?.uploadMs)} | Upload to Supabase Storage private bucket |`,
+    `| Inference Engine Roundtrip | ${fmtMs(res.timings?.inferenceMs)} | Multimodal analysis and JSON structured generation |`,
+    `| Database Persistence Latency | ${fmtMs(res.timings?.persistenceMs)} | Single roundtrip PostgreSQL write via Supabase client |`,
     `| Time to First Byte | *Not measured — instrumentation required* | Requires distributed tracing agent |`,
     `| Memory Allocation Overhead | *Not measured — instrumentation required* | Managed at Nitro / V8 runtime layer |`,
     ``,
