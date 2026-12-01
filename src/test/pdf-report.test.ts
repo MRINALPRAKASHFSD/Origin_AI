@@ -263,3 +263,49 @@ describe("PDF Verification Report Exporter", () => {
     expect(md).toContain("`INT-IMG-06`");
   });
 
+  it("handles missing optional image fields safely without throwing", async () => {
+    const minimalResult: ImageAnalysisResult = {
+      modality: "image",
+      analysisStatus: "COMPLETED",
+      evidenceQuality: "INSUFFICIENT",
+      verdict: "inconclusive",
+      ai_likelihood: 50,
+      confidence: "low",
+      summary: "Insufficient visual markers to determine authorship.",
+      fileProperties: {
+        filename: "minimal.jpg",
+        mimeType: "image/jpeg",
+        fileSize: 2048,
+        format: "JPEG",
+        width: 120,
+        height: 120,
+        aspectRatio: "1:1",
+        megapixels: 0.01,
+        hasAlpha: false,
+        hasExif: false,
+      },
+      qualityMetrics: {
+        resolutionAssessment: "Low Resolution (0.01 MP)",
+        compressionIndicators: "JPEG",
+        noiseIndicators: "Not measured",
+        sharpnessBlur: "Not measured",
+        visualConsistency: "Insufficient data",
+      },
+      forensicIndicators: {
+        syntheticGeneration: { detected: false, confidence: "low", indicators: [] },
+        manipulation: { detected: false, confidence: "low", indicators: [] },
+        artifacts: { detected: false, indicators: [] },
+        edgeConsistency: "Not measured",
+        textureConsistency: "Not measured",
+        lightingShadowConsistency: "Not measured",
+        geometryPerspective: "Not measured",
+        repeatedPatterns: "None",
+      },
+      signals: [],
+      findings: [],
+      regions: [],
+      supportingEvidence: [],
+      contradictoryEvidence: [],
+      metadataObservations: [],
+      limitations: [],
+    };
