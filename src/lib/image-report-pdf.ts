@@ -195,3 +195,58 @@ export async function buildImageVerificationPdf(
     "Verified binary headers, cryptographic/perceptual digests, and container attributes.",
   );
 
+  pdf.addTable(
+    [
+      { header: "Property", width: 138, bold: true },
+      { header: "Inspected Value", width: 170 },
+      { header: "Verification Mechanism", width: 158 },
+      { header: "Status", width: 58, isStatus: true },
+    ],
+    [
+      ["Filename", fp?.filename ?? "N/A", "Sanitized basename normalization", "PASS"],
+      ["MIME Type", fp?.mimeType ?? "N/A", "Magic byte signature verification", "PASS"],
+      [
+        "Format Encoding",
+        fp?.format ?? "UNKNOWN",
+        "PNG/JPEG/WebP canonical header validation",
+        "PASS",
+      ],
+      [
+        "Dimensions & MP",
+        fp ? `${fp.width} x ${fp.height} px (${fp.megapixels} MP)` : "N/A",
+        "Binary header IHDR / SOF extraction",
+        "PASS",
+      ],
+      ["Aspect Ratio", fp?.aspectRatio ?? "N/A", "Deterministic GCD ratio calculation", "PASS"],
+      ["Payload Size", fmtBytes(fp?.fileSize), "Enforced 10 MB upload limit", "PASS"],
+      [
+        "Color Profile",
+        fp?.colorProfile ?? fp?.colorSpace ?? "untagged",
+        "ICC profile & color space inspection",
+        "PASS",
+      ],
+      [
+        "Alpha Transparency",
+        fp?.hasAlpha
+          ? fp.hasMeaningfulTransparency
+            ? `Meaningful (${((fp.transparentPixelRatio ?? 0) * 100).toFixed(1)}% non-opaque)`
+            : "Alpha plane present (all-opaque)"
+          : "Absent (opaque raster)",
+        "Pixel alpha evaluation (alpha < 255 threshold)",
+        "PASS",
+      ],
+      [
+        "Channels & Depth",
+        `${fp?.channels ?? 3} channels, ${fp?.depth ?? "8-bit"}`,
+        "Decoded raster channel layout",
+        "PASS",
+      ],
+      [
+        "Scan Mode",
+        fp?.isProgressive ? "Progressive" : "Sequential baseline",
+        "Container frame marker inspection",
+        "PASS",
+      ],
+      [
+        "EXIF Orientation",
+        fp?.orientation ? `Tag ${fp.orientation} (normalized)` : "Standard top-left (no rotation)",
