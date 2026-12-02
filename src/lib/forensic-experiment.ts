@@ -74,3 +74,40 @@ export interface ExperimentRunConfig {
   abstentionBand: [number, number];
 }
 
+export interface ExperimentRunArtifact {
+  experimentId: string;
+  executedAt: string;
+  datasetId: string;
+  datasetVersion: string;
+  modelVersion: string;
+  metricEngineVersion: string;
+  computeBackendId: ComputeBackendId;
+  experimentalWarning: string;
+  config: ExperimentRunConfig;
+  datasetSummary: {
+    totalEvaluated: number;
+    baseSampleCount: number;
+    corruptOrErroredCount: number;
+    classDistribution: Record<GroundTruthClass, number>;
+    limitations: string[];
+  };
+  stratifiedReport: StratifiedBenchmarkReport;
+  featureAudit: FeatureAuditReport;
+  sampleResults: SampleExperimentRecord[];
+}
+
+export interface ExperimentComparisonResult {
+  baselineId: string;
+  candidateId: string;
+  baselineModelVersion: string;
+  candidateModelVersion: string;
+  datasetMatch: boolean;
+  deltas: {
+    accuracyDelta: number | null;
+    f1Delta: number | null;
+    rocAucDelta: number | null;
+    prAucDelta: number | null;
+    fprDelta: number | null;
+    fnrDelta: number | null;
+    abstentionRateDelta: number;
+  };
