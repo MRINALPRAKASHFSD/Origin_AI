@@ -255,3 +255,47 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
           modality: "digital_illustration",
           split: "holdout",
         },
+        {
+          id: "ai-2",
+          filename: "a2.jpg",
+          groundTruth: "ai",
+          predictedVerdict: "likely_human_created",
+          aiLikelihood: 35,
+          confidence: "medium",
+          format: "JPEG",
+          transformation: "jpeg_q50",
+          modality: "photograph",
+          split: "holdout",
+        },
+        {
+          id: "hu-1",
+          filename: "h1.jpg",
+          groundTruth: "human",
+          predictedVerdict: "likely_human_created",
+          aiLikelihood: 14,
+          confidence: "high",
+          format: "JPEG",
+          transformation: "none",
+          modality: "photograph",
+          split: "holdout",
+        },
+        {
+          id: "hu-2",
+          filename: "h2.png",
+          groundTruth: "human",
+          predictedVerdict: "likely_ai_generated",
+          aiLikelihood: 78,
+          confidence: "medium",
+          format: "PNG",
+          transformation: "none",
+          modality: "photograph",
+          split: "holdout",
+        },
+      ];
+
+      const metrics = calculateBenchmarkMetrics(items);
+      expect(metrics.decisiveEvaluated).toBe(4);
+      expect(metrics.accuracy).toBe(0.5);
+      expect(metrics.falsePositiveRate).toBe(0.5);
+      expect(metrics.falseNegativeRate).toBe(0.5);
+
