@@ -216,3 +216,24 @@ export function EvaluationDashboardPage() {
         </div>
       </section>
 
+      {/* Feature Audit & Redundancy Warnings */}
+      <section className="rounded-lg border border-border bg-card p-6 space-y-4">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
+            <FlaskConical className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>Feature Discrimination &amp; Collinearity Audit</span>
+          </h2>
+          <p className="text-xs text-muted-foreground">
+            Identifies empirical separation vs highly correlated feature pairs (|r| &ge; 0.85) to
+            prevent double-counting in scoring.
+          </p>
+        </div>
+
+        {artifact.featureAudit.warnings.length > 0 && (
+          <ul className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3.5 space-y-1.5 text-xs text-amber-200/90 list-disc list-inside">
+            {artifact.featureAudit.warnings.map((w, idx) => (
+              <li key={idx}>{w}</li>
+            ))}
+          </ul>
+        )}
+
