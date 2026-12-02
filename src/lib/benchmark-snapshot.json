@@ -201,3 +201,223 @@
           "edited": 0,
           "unknown": 0
         },
+        "metrics": {
+          "totalEvaluated": 5,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 5,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 5 benchmark samples (0 decisive, 5 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 5,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      },
+      {
+        "sliceKey": "human",
+        "sampleCount": 5,
+        "classDistribution": {
+          "ai": 0,
+          "human": 5,
+          "edited": 0,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 5,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 5,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "human": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 5 benchmark samples (0 decisive, 5 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 5,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      },
+      {
+        "sliceKey": "edited",
+        "sampleCount": 5,
+        "classDistribution": {
+          "ai": 0,
+          "human": 0,
+          "edited": 5,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 5,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 5,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 5 benchmark samples (0 decisive, 5 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      },
+      {
+        "sliceKey": "unknown",
+        "sampleCount": 1,
+        "classDistribution": {
+          "ai": 0,
+          "human": 0,
+          "edited": 0,
+          "unknown": 1
+        },
+        "metrics": {
+          "totalEvaluated": 1,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 1,
+            "editedCount": 0
+          },
