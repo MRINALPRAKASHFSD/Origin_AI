@@ -2149,3 +2149,221 @@
         "utilityAssessment": "promising_signal",
         "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
       },
+      {
+        "feature": "hasExif",
+        "validSampleCount": 10,
+        "aiMean": 0,
+        "aiStdDev": 0,
+        "humanMean": 0,
+        "humanStdDev": 0,
+        "fisherDiscriminantRatio": 0,
+        "singleFeatureRocAuc": 0.5,
+        "utilityAssessment": "weak_or_redundant",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      }
+    ],
+    "correlatedPairs": [
+      {
+        "featureA": "rMean",
+        "featureB": "gMean",
+        "pearsonR": 0.861,
+        "redundant": true
+      },
+      {
+        "featureA": "rMean",
+        "featureB": "highFreqEnergyRatio",
+        "pearsonR": -0.943,
+        "redundant": true
+      },
+      {
+        "featureA": "rMean",
+        "featureB": "spectralRollOff",
+        "pearsonR": -0.9,
+        "redundant": true
+      },
+      {
+        "featureA": "rMean",
+        "featureB": "azimuthalPeakRatio",
+        "pearsonR": 0.921,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "rStdev",
+        "pearsonR": 0.873,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "gStdev",
+        "pearsonR": 0.854,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "luminanceEntropy",
+        "pearsonR": 0.927,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "highFreqEnergyRatio",
+        "pearsonR": -0.879,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "azimuthalPeakRatio",
+        "pearsonR": 0.881,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "rStdev",
+        "pearsonR": 0.934,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "gStdev",
+        "pearsonR": 0.95,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "bStdev",
+        "pearsonR": 0.961,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.856,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.878,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "gStdev",
+        "pearsonR": 0.986,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "bStdev",
+        "pearsonR": 0.952,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "luminanceEntropy",
+        "pearsonR": 0.94,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.945,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.931,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "residualKurtosis",
+        "pearsonR": -0.88,
+        "redundant": true
+      },
+      {
+        "featureA": "gStdev",
+        "featureB": "bStdev",
+        "pearsonR": 0.985,
+        "redundant": true
+      },
+      {
+        "featureA": "gStdev",
+        "featureB": "luminanceEntropy",
+        "pearsonR": 0.936,
+        "redundant": true
+      },
+      {
+        "featureA": "gStdev",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.946,
+        "redundant": true
+      },
+      {
+        "featureA": "gStdev",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.968,
+        "redundant": true
+      },
+      {
+        "featureA": "bStdev",
+        "featureB": "luminanceEntropy",
+        "pearsonR": 0.89,
+        "redundant": true
+      },
+      {
+        "featureA": "bStdev",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.926,
+        "redundant": true
+      },
+      {
+        "featureA": "bStdev",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.985,
+        "redundant": true
+      },
+      {
+        "featureA": "luminanceEntropy",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.967,
+        "redundant": true
+      },
+      {
+        "featureA": "luminanceEntropy",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.866,
+        "redundant": true
+      },
+      {
+        "featureA": "luminanceEntropy",
+        "featureB": "residualKurtosis",
+        "pearsonR": -0.865,
+        "redundant": true
+      },
+      {
+        "featureA": "laplacianVariance",
+        "featureB": "edgeDensity",
+        "pearsonR": 0.943,
+        "redundant": true
+      },
+      {
+        "featureA": "laplacianVariance",
+        "featureB": "quantizedColorCount",
+        "pearsonR": 0.923,
+        "redundant": true
+      },
+      {
+        "featureA": "laplacianVariance",
+        "featureB": "residualVariance",
+        "pearsonR": 0.988,
+        "redundant": true
+      },
+      {
+        "featureA": "edgeDensity",
+        "featureB": "quantizedColorCount",
+        "pearsonR": 0.961,
+        "redundant": true
+      },
