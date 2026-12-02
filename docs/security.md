@@ -1,39 +1,33 @@
 # Security Model and Threat Mitigation
 
-Origin AI enforces strict security boundaries between client browsers, edge runtimes, and persistence layers.
+Origin AI enforces server-side isolation between browser clients, inference gateways, object storage, and PostgreSQL.
 
 ## Key Security Controls
 
 ### 1. Server-Isolated Secrets
 
-- Private API keys (`AI_GATEWAY_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`) are never delivered to the client bundle.
-- Client bundles only receive public publishable keys (`VITE_SUPABASE_PUBLISHABLE_KEY`) with restricted access.
-- All AI Gateway inference requests execute server-side within TanStack Start server functions.
+- Private API keys (`AI_GATEWAY_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ASSET_CLEANUP_CRON_SECRET`) stay strictly on the server.
+- Client bundles receive only public Supabase configuration (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`).
+- Upstream provider errors and Zod schema validation failures are sanitized before returning errors to the UI.
 
 ### 2. Zero-Knowledge Guest Identity
 
-- Anonymous guests use a 256-bit entropy token generated on the client.
-- The server hashes this token with a fixed salt: `SHA-256('guest:' + guestToken)`.
-- The raw token is stored only on the client device in localStorage.
-- If the database is compromised, guest tokens cannot be used to impersonate sessions on other platforms.
+- Unauthenticated guests generate a random 256-bit UUID token in client `localStorage`.
+- The server hashes the token with a prefix salt (`SHA-256('guest:' + guestToken)`) before matching `guest_token_hash`.
+- Direct client table queries are disabled; all reads and writes pass through server-side ownership checks.
 
-### 3. Privacy-Preserving Rate Limiting
+### 3. Privacy-Preserving Rate Limiting and Rollback
 
-- Client IP addresses are never stored in plain text.
-- The server hashes IP addresses using SHA-256 before recording quota claims in `scan_quota_claims`.
-- Quota limits expire after a 24-hour sliding window.
+- Client IP addresses are hashed with SHA-256 (`ip_hash`) before checking daily sliding-window quotas in `scan_quota_claims`.
+- Failed image uploads, corrupt rasters, or upstream timeouts release reserved quota claims before throwing.
 
-### 4. File Upload Hardening
+### 4. Image and File Upload Hardening
 
-File upload processing uses defensive validation checks:
+- **Extension and MIME Matching**: Validates file extensions against verified MIME headers (`image/jpeg`, `image/png`, `image/webp`, `text/plain`, `application/pdf`, `text/markdown`).
+- **Magic Header and Trailer Inspection**: Checks leading headers and trailing EOF markers before full decoding.
+- **Resource Bounds**: Enforces a 10 MB file ceiling, 40 MP decompression cap, and 16x16 minimum pixel check to block zip/pixel bombs.
+- **Private Storage Isolation**: Stores original uploads in the private `origin-assets` bucket with zero public URLs and a 7-day expiration policy.
 
-- **Allowlist Filtering**: Only accepted extensions (`.txt`, `.pdf`, `.md`) are permitted.
-- **Magic Number Inspection**: Binary headers are validated against recognized byte signatures to prevent extension spoofing.
-- **Size Enforcements**: Strict 10MB limits prevent denial-of-service through resource exhaustion.
-- **Strict Isolation**: Files are stored in a private Supabase Storage bucket (`origin-assets`) without public URLs.
-- **Guaranteed Expiration**: Records specify an exact 7-day TTL and are deleted by daily cron jobs.
+### 5. Forensic Verification Audit
 
-### 5. CSRF and Origin Protection
-
-- RPC endpoints validate request origins against allowed host headers.
-- Client authentication runs through direct OAuth flows with state verification.
+Every image verification report tracks 40 audited security controls across 7 categories and 14 failure-boundary scenarios, exportable in both Markdown and PDF formats.
