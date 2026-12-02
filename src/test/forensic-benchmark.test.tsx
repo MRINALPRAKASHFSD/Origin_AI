@@ -219,3 +219,39 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
       expect(mismatch.sha256Matched).toBe(false);
     });
 
+    it("applies deterministic JPEG compression and resize transforms with Sharp", async () => {
+      const { default: sharp } = await import("sharp");
+      const pngBytes = await sharp({
+        create: { width: 120, height: 80, channels: 3, background: { r: 100, g: 120, b: 140 } },
+      })
+        .png()
+        .toBuffer();
+
+      const jpeg = await applyDeterministicTransform(pngBytes, "jpeg_q75");
+      expect(jpeg.format).toBe("JPEG");
+      const jpegMeta = await sharp(jpeg.bytes).metadata();
+      expect(jpegMeta.width).toBe(120);
+      expect(jpegMeta.height).toBe(80);
+
+      const resized = await applyDeterministicTransform(pngBytes, "resize_50pct");
+      const resizedMeta = await sharp(resized.bytes).metadata();
+      expect(resizedMeta.width).toBe(60);
+      expect(resizedMeta.height).toBe(40);
+    });
+  });
+
+  describe("Evaluation Metrics, ROC/PR Curves, Calibration & Feature Collinearity", () => {
+    it("computes ROC-AUC, PR-AUC, FPR, FNR, and stratified slices accurately", () => {
+      const items: BenchmarkItem[] = [
+        {
+          id: "ai-1",
+          filename: "a1.png",
+          groundTruth: "ai",
+          predictedVerdict: "likely_ai_generated",
+          aiLikelihood: 92,
+          confidence: "high",
+          format: "PNG",
+          transformation: "none",
+          modality: "digital_illustration",
+          split: "holdout",
+        },
