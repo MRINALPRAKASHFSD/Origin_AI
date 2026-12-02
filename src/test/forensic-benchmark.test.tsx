@@ -299,3 +299,48 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
       expect(metrics.falsePositiveRate).toBe(0.5);
       expect(metrics.falseNegativeRate).toBe(0.5);
 
+      const curves = computeRocAndPrCurves(items);
+      expect(curves.rocAuc).toBeGreaterThan(0.5);
+      expect(curves.prAuc).toBeGreaterThan(0.5);
+      expect(curves.rocCurve.length).toBeGreaterThan(2);
+
+      const report = calculateStratifiedBenchmarkReport(items);
+      expect(report.byFormat.map((s) => s.sliceKey).sort()).toEqual(["JPEG", "PNG"]);
+      expect(report.byTransformation.map((s) => s.sliceKey).sort()).toEqual(["jpeg_q50", "none"]);
+      expect(report.failureCases.some((f) => f.category === "false_positive")).toBe(true);
+      expect(report.failureCases.some((f) => f.category === "false_negative")).toBe(true);
+    });
+
+    it("refuses probability calibration on small datasets and enables it when >=50 samples & >=20 per class", () => {
+      const tinyItems: BenchmarkItem[] = [
+        {
+          id: "1",
+          filename: "1.png",
+          groundTruth: "ai",
+          predictedVerdict: "likely_ai_generated",
+          aiLikelihood: 85,
+          confidence: "high",
+        },
+        {
+          id: "2",
+          filename: "2.png",
+          groundTruth: "human",
+          predictedVerdict: "likely_human_created",
+          aiLikelihood: 15,
+          confidence: "high",
+        },
+      ];
+      const tinyCal = evaluateCalibration(tinyItems);
+      expect(tinyCal.calibrationSupported).toBe(false);
+      expect(tinyCal.recommendedMethod).toBe("none_insufficient_data");
+
+      const largeItems: BenchmarkItem[] = [];
+      for (let i = 0; i < Math.max(25, CALIBRATION_MIN_PER_CLASS); i += 1) {
+        largeItems.push({
+          id: `ai-${i}`,
+          filename: `ai-${i}.png`,
+          groundTruth: "ai",
+          predictedVerdict: "likely_ai_generated",
+          aiLikelihood: 88,
+          confidence: "high",
+        });
