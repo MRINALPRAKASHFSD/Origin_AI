@@ -425,3 +425,40 @@ export class RemoteGpuComputeBackend {
     this.timeoutMs = options?.timeoutMs ?? 8000;
   }
 
+  isConfigured(): boolean {
+    return Boolean(this.endpointUrl);
+  }
+
+  getCapabilities(): ComputeCapabilities {
+    return {
+      frequencyDomain2dDft: true,
+      noiseResidualSrm: true,
+      spatialAnomalyDetection: true,
+      cnnArtifactDetector: this.isConfigured(),
+      vitForensicBackbone: this.isConfigured(),
+    };
+  }
+
+  async runInferenceWithFallback(params: {
+    imageBytes: Uint8Array;
+    luminance: Float64Array;
+    width: number;
+    height: number;
+  }): Promise<{
+    usedBackend: ComputeBackendId;
+    frequencySpectrum: FrequencySpectrum2dResult;
+    noiseResidual: NoiseResidualResult;
+    cnnArtifactScore: number | null;
+    vitBackboneScore: number | null;
+    fallbackReason?: string | undefined;
+  }> {
+    if (this.endpointUrl) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+      try {
+        const res = await fetch(`${this.endpointUrl.replace(/\/+$/, "")}/v1/forensics/extract`, {
+          method: "POST",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: new Uint8Array(params.imageBytes),
+          signal: controller.signal,
+        });
