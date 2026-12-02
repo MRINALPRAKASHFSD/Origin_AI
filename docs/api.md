@@ -1,105 +1,74 @@
 # Server Functions API Reference
 
-Origin AI uses TanStack Start server functions (`createServerFn`). These functions run exclusively in the Nitro server environment and provide type-safe RPC endpoints for the frontend.
+Origin AI uses TanStack Start server functions (`createServerFn`) inside the Nitro server runtime. Browsers call these RPC endpoints without holding API keys or direct database credentials.
 
 ## Overview of Endpoints
 
-| Function               | Method | Auth Required | Description                                   |
-| ---------------------- | ------ | ------------- | --------------------------------------------- |
-| `analyzeText`          | POST   | Optional      | Stream AI text analysis and record scan       |
-| `getScanById`          | GET    | Optional      | Retrieve an existing scan by UUID             |
-| `listRecentScans`      | GET    | Optional      | Fetch recent scans owned by user or guest     |
-| `uploadAsset`          | POST   | Optional      | Upload file to private storage with 7-day TTL |
-| `cleanupExpiredAssets` | POST   | Admin Secret  | Scheduled job to remove expired assets        |
+| Function               | Method | Auth Required | Description                                                            |
+| ---------------------- | ------ | ------------- | ---------------------------------------------------------------------- |
+| `analyzeText`          | POST   | Optional      | Stream AI text analysis and record scan                                |
+| `analyzeImage`         | POST   | Optional      | Validate, normalize, extract forensic metrics, and run vision analysis |
+| `getScanById`          | GET    | Optional      | Retrieve an existing scan by UUID                                      |
+| `listRecentScans`      | GET    | Optional      | Fetch recent scans owned by user or guest                              |
+| `uploadAsset`          | POST   | Optional      | Upload file to private storage with 7-day TTL                          |
+| `cleanupExpiredAssets` | POST   | Admin Secret  | Scheduled job to remove expired assets                                 |
 
 ---
 
 ### `analyzeText`
 
-Analyzes a raw text string for indicators of AI generation.
+Analyzes a text submission for synthetic generation cues.
 
 **Input Payload**:
 
 ```typescript
 {
-  text: string;           // Minimum 50 characters, maximum 25,000 characters
-  guestToken?: string;    // Browser-generated random string for anonymous sessions
+  text: string;        // 50 to 25,000 characters
+  guestToken?: string; // Browser-generated UUID for anonymous sessions
 }
 ```
 
-**Response Format**:
+---
 
-```typescript
-{
-  id: string; // Scan UUID
-  ai_likelihood: number; // Integer 0-100
-  confidence: "low" | "moderate" | "high";
-  reasoning: string; // Executive summary of the assessment
-  signals: Array<{
-    name: string; // e.g., "Perplexity", "Repetition Patterns"
-    direction: "human" | "ai" | "mixed";
-    weight: number;
-    explanation: string;
-  }>;
-  segments: Array<{
-    text: string; // Segment text slice
-    assessment: "ai" | "human" | "mixed";
-    reasoning: string; // Segment-level rationale
-  }>;
-  created_at: string; // ISO timestamp
-}
-```
+### `analyzeImage`
+
+Validates and normalizes an uploaded image (`FormData` binary upload or JSON base64 payload), stores the original bytes privately in `origin-assets`, computes deterministic structural/spectral/noise metrics, queries the multimodal gateway, and persists a structured report.
+
+**Constraints**:
+
+- Allowed formats: JPEG, PNG, WebP (`image/jpeg`, `image/png`, `image/webp`)
+- Size ceiling: `10 MB` (`MAX_IMAGE_BYTES`)
+- Decompression bound: `40 MP` and minimum `16x16` pixel dimensions
+- Automatic quota rollback and storage cleanup when validation or upstream inference fails
 
 ---
 
 ### `getScanById`
 
-Fetches a previously completed scan report.
+Fetches a persisted scan report and verifies ownership against `user_id` or `guest_token_hash`.
 
 **Input Payload**:
 
 ```typescript
 {
-  id: string;             // Scan UUID
-  guestToken?: string;    // Required if scan was performed as a guest
+  id: string;          // Scan UUID
+  guestToken?: string; // Required for unauthenticated guest scans
 }
 ```
 
 **Security Rules**:
 
-- Returns `404 Not Found` or `403 Forbidden` if the scan does not exist or the requester does not own it.
-- Never discloses database-level errors to the caller.
+- Returns not-found or forbidden responses when the scan does not exist or ownership verification fails.
+- Never discloses raw database error codes or upstream stack traces to callers.
 
 ---
 
 ### `uploadAsset`
 
-Uploads an attachment or document to private storage for analysis.
-
-**Input Payload**:
-
-```typescript
-{
-  fileName: string;
-  fileSize: number;       // Max 10MB
-  mimeType: string;       // Allowed: text/plain, application/pdf, text/markdown
-  fileBuffer: string;     // Base64 encoded file payload
-  guestToken?: string;
-}
-```
-
-**Validation Checks**:
-
-1. Checks file extension against allowlist.
-2. Inspects file magic bytes to verify actual content matches claimed MIME type.
-3. Enforces 10MB size ceiling.
-4. Generates a 7-day expiration timestamp.
+Uploads a file attachment to private object storage after extension, magic-byte, and size checks with a 7-day expiration timestamp.
 
 ---
 
 ### `cleanupExpiredAssets`
 
-Prunes assets older than 7 days from object storage and PostgreSQL.
-
-**Authorization**:
-Requires `Authorization: Bearer <CRON_SECRET>` header matching the server's `ASSET_CLEANUP_CRON_SECRET`.
+Deletes expired `file_assets` rows and `origin-assets` storage objects older than 7 days. Requires `Authorization: Bearer <ASSET_CLEANUP_CRON_SECRET>`.
