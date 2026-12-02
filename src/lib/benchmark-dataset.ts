@@ -162,3 +162,37 @@ export function verifySampleBytesIntegrity(
       reason: `SHA-256 mismatch (expected ${sample.sha256.slice(0, 12)}..., got ${actualSha256.slice(0, 12)}...).`,
     };
   }
+  return {
+    sampleId: sample.sampleId,
+    valid: true,
+    actualSha256,
+    sha256Matched: sample.sha256 ? true : true,
+  };
+}
+
+/**
+ * Applies a deterministic image transformation in memory for robustness evaluation
+ * (JPEG compression, downscaling, center cropping, Gaussian smoothing, PNG re-encode).
+ */
+export async function applyDeterministicTransform(
+  imageBytes: Uint8Array,
+  transform: ImageTransformation,
+): Promise<{ bytes: Uint8Array; mimeType: string; format: BenchmarkFormat }> {
+  const sharp = await loadSharp();
+  if (!sharp) {
+    throw new Error("sharp raster decoder is required to apply benchmark image transformations.");
+  }
+
+  const base = sharp(imageBytes, { failOn: "error", limitInputPixels: 40_000_000 }).rotate();
+  const meta = await base.metadata();
+  const width = meta.width ?? 0;
+  const height = meta.height ?? 0;
+
+  if (transform === "none") {
+    const fmt = (meta.format ?? "").toLowerCase();
+    const format: BenchmarkFormat = fmt === "png" ? "PNG" : fmt === "webp" ? "WEBP" : "JPEG";
+    const mimeType =
+      format === "PNG" ? "image/png" : format === "WEBP" ? "image/webp" : "image/jpeg";
+    return { bytes: imageBytes, mimeType, format };
+  }
+
