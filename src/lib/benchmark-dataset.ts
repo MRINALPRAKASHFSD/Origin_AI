@@ -25,3 +25,43 @@ export type BenchmarkFormat = z.infer<typeof BenchmarkFormatSchema>;
 
 const SAFE_REL_PATH_REGEX = /^[a-zA-Z0-9._/-]+$/;
 
+export const BenchmarkDatasetSampleSchema = z
+  .object({
+    sampleId: z.string().min(2).max(128),
+    relativePath: z
+      .string()
+      .min(3)
+      .max(512)
+      .refine(
+        (p) =>
+          !p.startsWith("/") &&
+          !p.includes("..") &&
+          !p.includes("\\") &&
+          SAFE_REL_PATH_REGEX.test(p),
+        { message: "relativePath must be a normalized, traversal-free relative workspace path" },
+      ),
+    sha256: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/i, "sha256 must be a lowercase 64-character hex digest")
+      .optional(),
+    source: z.string().min(2).max(200),
+    provenance: z.string().min(4).max(500),
+    license: z.string().min(2).max(120),
+    groundTruthLabel: GroundTruthClassSchema,
+    labelVerified: z.boolean(),
+    generationMethod: z.string().min(2).max(160),
+    expectedModality: z
+      .enum([
+        "photograph",
+        "digital_illustration",
+        "vector_graphic",
+        "screenshot",
+        "scanned_document",
+        "mixed_media",
+        "unknown",
+      ])
+      .optional(),
+    format: BenchmarkFormatSchema,
+    width: z.number().int().min(0).max(32768),
+    height: z.number().int().min(0).max(32768),
+    transformations: z.array(ImageTransformationSchema).min(1).default(["none"]),
