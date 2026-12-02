@@ -1715,3 +1715,219 @@
               "minScore": 50,
               "maxScore": 50
             },
+            "unknown": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 6 benchmark samples (0 decisive, 6 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      }
+    ],
+    "failureCases": [
+      {
+        "id": "repo-ai-event-poster",
+        "filename": "event_poster.png",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "none",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-ai-event-poster__jpeg_q75",
+        "filename": "repo-ai-event-poster_jpeg_q75.jpeg",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q75",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-ai-event-poster__jpeg_q50",
+        "filename": "repo-ai-event-poster_jpeg_q50.jpeg",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q50",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-ai-event-poster__resize_50pct",
+        "filename": "repo-ai-event-poster_resize_50pct.png",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "resize_50pct",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-ai-event-poster__crop_center",
+        "filename": "repo-ai-event-poster_crop_center.png",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "crop_center",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait",
+        "filename": "real_portrait.jpg",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "none",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait__jpeg_q75",
+        "filename": "repo-human-real-portrait_jpeg_q75.jpeg",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q75",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait__jpeg_q50",
+        "filename": "repo-human-real-portrait_jpeg_q50.jpeg",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q50",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait__resize_50pct",
+        "filename": "repo-human-real-portrait_resize_50pct.png",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "resize_50pct",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait__crop_center",
+        "filename": "repo-human-real-portrait_crop_center.png",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "crop_center",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert",
+        "filename": "leetcode_cert.png",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "none",
+        "modality": "vector_graphic",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert__jpeg_q75",
+        "filename": "repo-edited-leetcode-cert_jpeg_q75.jpeg",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q75",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert__jpeg_q50",
+        "filename": "repo-edited-leetcode-cert_jpeg_q50.jpeg",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q50",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert__resize_50pct",
+        "filename": "repo-edited-leetcode-cert_resize_50pct.png",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "resize_50pct",
+        "modality": "vector_graphic",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert__crop_center",
+        "filename": "repo-edited-leetcode-cert_crop_center.png",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "crop_center",
+        "modality": "vector_graphic",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-corrupt-camera-photo",
+        "filename": "camera_photo.png",
+        "groundTruth": "unknown",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "none",
+        "modality": "unknown",
+        "category": "decode_failure",
+        "detail": "The uploaded image could not be decoded. Please upload a valid image file."
+      }
+    ]
+  },
