@@ -381,3 +381,47 @@ export function computeNoiseResidualCpu(
   };
 }
 
+export class CpuForensicComputeBackend implements ForensicComputeBackend {
+  readonly backendId: ComputeBackendId = "cpu-ts-v1";
+  readonly capabilities: ComputeCapabilities = {
+    frequencyDomain2dDft: true,
+    noiseResidualSrm: true,
+    spatialAnomalyDetection: true,
+    cnnArtifactDetector: false,
+    vitForensicBackbone: false,
+  };
+
+  computeFrequencySpectrum2d(
+    luminance: Float64Array,
+    width: number,
+    height: number,
+  ): FrequencySpectrum2dResult {
+    return computeFrequencySpectrum2dCpu(luminance, width, height, 64);
+  }
+
+  computeNoiseResidual(
+    luminance: Float64Array,
+    width: number,
+    height: number,
+  ): NoiseResidualResult {
+    return computeNoiseResidualCpu(luminance, width, height);
+  }
+}
+
+/**
+ * Optional modular GPU compute adapter for future NVIDIA CUDA / Triton / DGX Spark deployment.
+ * Fails closed or delegates to CPU fallback without ever requiring GPU hardware at runtime.
+ */
+export class RemoteGpuComputeBackend {
+  readonly backendId: ComputeBackendId = "remote-nvidia-cuda-v1";
+  readonly endpointUrl: string | null;
+  readonly timeoutMs: number;
+  private readonly cpuFallback = new CpuForensicComputeBackend();
+
+  constructor(options?: { endpointUrl?: string | undefined; timeoutMs?: number | undefined }) {
+    const envUrl =
+      typeof process !== "undefined" ? process.env["FORENSIC_GPU_SERVICE_URL"]?.trim() : undefined;
+    this.endpointUrl = options?.endpointUrl?.trim() || envUrl || null;
+    this.timeoutMs = options?.timeoutMs ?? 8000;
+  }
+
