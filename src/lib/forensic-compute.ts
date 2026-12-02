@@ -503,3 +503,25 @@ export class RemoteGpuComputeBackend {
       }
     }
 
+    return {
+      usedBackend: "cpu-ts-v1",
+      frequencySpectrum: this.cpuFallback.computeFrequencySpectrum2d(
+        params.luminance,
+        params.width,
+        params.height,
+      ),
+      noiseResidual: this.cpuFallback.computeNoiseResidual(
+        params.luminance,
+        params.width,
+        params.height,
+      ),
+      cnnArtifactScore: null,
+      vitBackboneScore: null,
+      fallbackReason: this.isConfigured()
+        ? "GPU endpoint returned non-OK status; executed deterministic CPU reference backend."
+        : "GPU service unconfigured (FORENSIC_GPU_SERVICE_URL unset); executed CPU reference backend.",
+    };
+  }
+}
+
+export const defaultCpuComputeBackend = new CpuForensicComputeBackend();
