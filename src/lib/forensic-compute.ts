@@ -205,3 +205,46 @@ export function computeFrequencySpectrum2dCpu(
       const idx = y * n + x;
       re[idx] = (patch[idx]! - mean) * wx * wy;
     }
+  }
+
+  // Row-wise 1D FFT
+  const rowRe = new Float64Array(n);
+  const rowIm = new Float64Array(n);
+  for (let y = 0; y < n; y += 1) {
+    const offset = y * n;
+    for (let x = 0; x < n; x += 1) {
+      rowRe[x] = re[offset + x]!;
+      rowIm[x] = im[offset + x]!;
+    }
+    fft1d(rowRe, rowIm);
+    for (let x = 0; x < n; x += 1) {
+      re[offset + x] = rowRe[x]!;
+      im[offset + x] = rowIm[x]!;
+    }
+  }
+
+  // Column-wise 1D FFT
+  const colRe = new Float64Array(n);
+  const colIm = new Float64Array(n);
+  for (let x = 0; x < n; x += 1) {
+    for (let y = 0; y < n; y += 1) {
+      const idx = y * n + x;
+      colRe[y] = re[idx]!;
+      colIm[y] = im[idx]!;
+    }
+    fft1d(colRe, colIm);
+    for (let y = 0; y < n; y += 1) {
+      const idx = y * n + x;
+      re[idx] = colRe[y]!;
+      im[idx] = colIm[y]!;
+    }
+  }
+
+  // Bin centered AC frequencies into 8 azimuthal radial rings up to Nyquist radius (n / 2)
+  const numBins = 8;
+  const binSums = new Float64Array(numBins);
+  const binCounts = new Uint32Array(numBins);
+  const half = n / 2;
+  let totalAcPower = 0;
+  let highFreqPower = 0;
+
