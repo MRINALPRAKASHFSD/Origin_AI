@@ -336,3 +336,48 @@ export function computeNoiseResidualCpu(
   let sum = 0;
   let sumAbs = 0;
 
+  for (let y = 1; y < height - 1; y += 1) {
+    const prev = (y - 1) * width;
+    const curr = y * width;
+    const next = (y + 1) * width;
+    for (let x = 1; x < width - 1; x += 1) {
+      const r =
+        (-luminance[prev + x - 1]! +
+          2 * luminance[prev + x]! -
+          luminance[prev + x + 1]! +
+          2 * luminance[curr + x - 1]! -
+          4 * luminance[curr + x]! +
+          2 * luminance[curr + x + 1]! -
+          luminance[next + x - 1]! +
+          2 * luminance[next + x]! -
+          luminance[next + x + 1]!) /
+        4;
+      residuals[idxOut++] = r;
+      sum += r;
+      sumAbs += Math.abs(r);
+    }
+  }
+
+  const mean = sum / count;
+  let m2 = 0;
+  let m4 = 0;
+  for (let i = 0; i < count; i += 1) {
+    const d = residuals[i]! - mean;
+    const d2 = d * d;
+    m2 += d2;
+    m4 += d2 * d2;
+  }
+  const variance = Math.max(0, m2 / count);
+  const excessKurtosis = variance > 1e-9 ? m4 / count / (variance * variance) - 3 : 0;
+
+  return {
+    status: "measured",
+    method,
+    residualVariance: roundTo(variance, 3),
+    residualStdDev: roundTo(Math.sqrt(variance), 3),
+    residualMeanAbs: roundTo(sumAbs / count, 3),
+    residualKurtosis: roundTo(excessKurtosis, 3),
+    backendId: "cpu-ts-v1",
+  };
+}
+
