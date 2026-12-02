@@ -44,3 +44,33 @@ export const AUDIT_FEATURE_NAMES = [
   "hasExif",
 ] as const;
 
+export interface SampleExperimentRecord {
+  sampleId: string;
+  baseSampleId: string;
+  filename: string;
+  groundTruthLabel: GroundTruthClass;
+  labelVerified: boolean;
+  generationMethod: string;
+  format: string;
+  transformation: ImageTransformation;
+  split: "dev" | "validation" | "holdout";
+  predictedVerdict: ImageDetectionVerdict;
+  aiLikelihood: number;
+  confidence: "low" | "medium" | "high";
+  detectedModality: string;
+  sha256: string;
+  sha256Matched: boolean;
+  failedDecode: boolean;
+  failureReason?: string | undefined;
+  computeBackend: ComputeBackendId;
+  durationMs: number;
+  features: Record<string, number | null>;
+}
+
+export interface ExperimentRunConfig {
+  evaluationMode: "pixel_baseline" | "live_vlm";
+  includeTransforms: ImageTransformation[];
+  useRemoteGpuIfConfigured: boolean;
+  abstentionBand: [number, number];
+}
+
