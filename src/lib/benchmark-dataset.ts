@@ -88,3 +88,42 @@ export const BenchmarkDatasetSampleSchema = z
 
 export type BenchmarkDatasetSample = z.infer<typeof BenchmarkDatasetSampleSchema>;
 
+export const BenchmarkDatasetManifestSchema = z
+  .object({
+    datasetId: z.string().min(2).max(100),
+    datasetVersion: z.string().min(1).max(40),
+    description: z.string().min(4).max(1000),
+    license: z.string().min(2).max(160),
+    createdAt: z.string().min(8).max(64),
+    limitations: z.array(z.string().max(400)).default([]),
+    samples: z.array(BenchmarkDatasetSampleSchema).min(1),
+  })
+  .superRefine((manifest, ctx) => {
+    const seen = new Set<string>();
+    manifest.samples.forEach((sample, idx) => {
+      if (seen.has(sample.sampleId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["samples", idx, "sampleId"],
+          message: `Duplicate sampleId '${sample.sampleId}' in benchmark manifest.`,
+        });
+      }
+      seen.add(sample.sampleId);
+    });
+  });
+
+export type BenchmarkDatasetManifest = z.infer<typeof BenchmarkDatasetManifestSchema>;
+
+export function validateBenchmarkManifest(input: unknown): BenchmarkDatasetManifest {
+  return BenchmarkDatasetManifestSchema.parse(input);
+}
+
+export function resolveSafeSamplePath(workspaceRoot: string, relativePath: string): string {
+  const rootResolved = path.resolve(workspaceRoot);
+  const candidate = path.resolve(rootResolved, relativePath);
+  if (!candidate.startsWith(rootResolved + path.sep)) {
+    throw new Error(`Unsafe benchmark asset path outside workspace root: ${relativePath}`);
+  }
+  return candidate;
+}
+
