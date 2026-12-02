@@ -40,3 +40,47 @@ export interface NoiseResidualResult {
   backendId: ComputeBackendId;
 }
 
+export interface RemoteGpuInferenceResponse {
+  backendVersion: string;
+  deviceName?: string;
+  frequencySpectrum?: FrequencySpectrum2dResult;
+  noiseResidual?: NoiseResidualResult;
+  cnnArtifactScore?: number | null;
+  vitBackboneScore?: number | null;
+}
+
+export interface ForensicComputeBackend {
+  readonly backendId: ComputeBackendId;
+  readonly capabilities: ComputeCapabilities;
+  computeFrequencySpectrum2d(
+    luminance: Float64Array,
+    width: number,
+    height: number,
+  ): FrequencySpectrum2dResult;
+  computeNoiseResidual(luminance: Float64Array, width: number, height: number): NoiseResidualResult;
+}
+
+function roundTo(value: number, decimals: number): number {
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
+/**
+ * Bilinearly resamples an arbitrary luminance raster onto a square N x N grid (N=64)
+ * for translation-consistent, size-normalized 2D frequency analysis.
+ */
+function resampleSquareBilinear(
+  src: Float64Array,
+  srcW: number,
+  srcH: number,
+  targetSize: number,
+): Float64Array {
+  const out = new Float64Array(targetSize * targetSize);
+  if (srcW === targetSize && srcH === targetSize) {
+    out.set(src);
+    return out;
+  }
+
+  const xScale = srcW > 1 ? (srcW - 1) / Math.max(1, targetSize - 1) : 0;
+  const yScale = srcH > 1 ? (srcH - 1) / Math.max(1, targetSize - 1) : 0;
+
