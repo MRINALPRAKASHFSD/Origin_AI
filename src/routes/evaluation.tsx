@@ -80,3 +80,49 @@ export function EvaluationDashboardPage() {
         </div>
       </header>
 
+      {/* Run Metadata & Primary Metrics */}
+      <section aria-label="Benchmark overview metrics" className="space-y-4">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border rounded-lg border border-border bg-card">
+          <div className="p-5 space-y-1">
+            <dt className="text-xs font-medium text-muted-foreground">Dataset Size</dt>
+            <dd className="font-display text-3xl text-foreground tabular-nums">
+              {artifact.datasetSummary.totalEvaluated}
+            </dd>
+            <p className="text-xs text-muted-foreground font-mono">
+              {artifact.datasetSummary.baseSampleCount} base assets ·{" "}
+              {artifact.datasetSummary.corruptOrErroredCount} decode failure(s)
+            </p>
+          </div>
+
+          <div className="p-5 space-y-1">
+            <dt className="text-xs font-medium text-muted-foreground">Accuracy &amp; F1-Score</dt>
+            <dd className="font-display text-3xl text-foreground tabular-nums">
+              {overall.accuracy !== null ? fmtPct(overall.accuracy) : "Abstained"}
+            </dd>
+            <p className="text-xs text-muted-foreground font-mono">
+              F1: {fmtNum(overall.f1Score)} · Abstention: {fmtPct(overall.abstentionRate)}
+            </p>
+          </div>
+
+          <div className="p-5 space-y-1">
+            <dt className="text-xs font-medium text-muted-foreground">Error Rates &amp; ROC-AUC</dt>
+            <dd className="font-display text-3xl text-foreground tabular-nums">
+              {fmtNum(curves.rocAuc)}
+            </dd>
+            <p className="text-xs text-muted-foreground font-mono">
+              FPR: {fmtPct(overall.falsePositiveRate)} · FNR: {fmtPct(overall.falseNegativeRate)} ·
+              PR-AUC: {fmtNum(curves.prAuc)}
+            </p>
+          </div>
+
+          <div className="p-5 space-y-1">
+            <dt className="text-xs font-medium text-muted-foreground">Calibration &amp; Compute</dt>
+            <dd className="font-display text-3xl text-foreground tabular-nums">
+              {calibration.calibrationSupported ? "Ready" : "Unsupported"}
+            </dd>
+            <p className="text-xs text-muted-foreground font-mono">
+              Backend: {artifact.computeBackendId} · {new Date(artifact.executedAt).toISOString()}
+            </p>
+          </div>
+        </dl>
+
