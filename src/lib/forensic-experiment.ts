@@ -191,3 +191,36 @@ function scorePixelBaselineConservatively(norm: NormalizedImageOutput): {
   };
 }
 
+async function evaluateSingleEntry(params: {
+  sample: BenchmarkDatasetSample;
+  transformation: ImageTransformation;
+  bytes: Uint8Array;
+  mimeType: string;
+  format: string;
+  sha256: string;
+  sha256Matched: boolean;
+  gpuAdapter: RemoteGpuComputeBackend;
+  useRemoteGpu: boolean;
+}): Promise<SampleExperimentRecord> {
+  const t0 = performance.now();
+  const { sample, transformation, bytes, mimeType, format, sha256, sha256Matched } = params;
+  const variantId =
+    transformation === "none" ? sample.sampleId : `${sample.sampleId}__${transformation}`;
+  const variantFilename =
+    transformation === "none"
+      ? (sample.relativePath.split("/").pop() ?? sample.sampleId)
+      : `${sample.sampleId}_${transformation}.${format.toLowerCase()}`;
+
+  try {
+    const norm = await inspectAndNormalizeImage({
+      imageBytes: bytes,
+      claimedMimeType: mimeType,
+      filename: variantFilename,
+    });
+    const features = extractNumericFeatures(norm);
+    const baseline = scorePixelBaselineConservatively(norm);
+    const backend: ComputeBackendId =
+      params.useRemoteGpu && params.gpuAdapter.isConfigured()
+        ? "remote-nvidia-cuda-v1"
+        : "cpu-ts-v1";
+
