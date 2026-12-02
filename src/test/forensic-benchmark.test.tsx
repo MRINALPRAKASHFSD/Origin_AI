@@ -432,3 +432,4 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
       expect(screen.getByText("JPEG")).toBeInTheDocument();
     });
   });
+});
