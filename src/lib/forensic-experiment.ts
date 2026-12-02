@@ -390,3 +390,45 @@ export async function runForensicExperiment(options: {
         }
       }
     }
+  }
+
+  const benchmarkItems: BenchmarkItem[] = sampleResults.map((r) => ({
+    id: r.sampleId,
+    filename: r.filename,
+    groundTruth: r.groundTruthLabel,
+    predictedVerdict: r.predictedVerdict,
+    aiLikelihood: r.aiLikelihood,
+    confidence: r.confidence,
+    format: r.format,
+    transformation: r.transformation,
+    modality: r.detectedModality,
+    split: r.split,
+    failedDecode: r.failedDecode,
+    failureReason: r.failureReason,
+  }));
+
+  const stratifiedReport = calculateStratifiedBenchmarkReport(benchmarkItems);
+
+  const featureSamples: ExtractedNumericFeatureSample[] = sampleResults
+    .filter((r) => !r.failedDecode)
+    .map((r) => ({
+      sampleId: r.sampleId,
+      groundTruth: r.groundTruthLabel,
+      features: r.features,
+    }));
+
+  const featureAudit = evaluateFeatureDiscrimination(featureSamples, [...AUDIT_FEATURE_NAMES]);
+
+  const uniqueBinaryBaseIds = new Set(
+    sampleResults
+      .filter(
+        (r) => !r.failedDecode && (r.groundTruthLabel === "ai" || r.groundTruthLabel === "human"),
+      )
+      .map((r) => r.baseSampleId),
+  );
+  if (uniqueBinaryBaseIds.size < 10) {
+    featureAudit.warnings.unshift(
+      `Only ${uniqueBinaryBaseIds.size} distinct base AI/Human source image(s) evaluated (${sampleResults.length} total rows including transforms). Single-feature AUC and Fisher separation on pseudo-replicated transforms cannot establish generalizable feature importance.`,
+    );
+  }
+
