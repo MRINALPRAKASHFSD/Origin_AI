@@ -84,3 +84,41 @@ function resampleSquareBilinear(
   const xScale = srcW > 1 ? (srcW - 1) / Math.max(1, targetSize - 1) : 0;
   const yScale = srcH > 1 ? (srcH - 1) / Math.max(1, targetSize - 1) : 0;
 
+  for (let ty = 0; ty < targetSize; ty += 1) {
+    const sy = ty * yScale;
+    const y0 = Math.floor(sy);
+    const y1 = Math.min(srcH - 1, y0 + 1);
+    const wy = sy - y0;
+
+    for (let tx = 0; tx < targetSize; tx += 1) {
+      const sx = tx * xScale;
+      const x0 = Math.floor(sx);
+      const x1 = Math.min(srcW - 1, x0 + 1);
+      const wx = sx - x0;
+
+      const v00 = src[y0 * srcW + x0] ?? 0;
+      const v10 = src[y0 * srcW + x1] ?? 0;
+      const v01 = src[y1 * srcW + x0] ?? 0;
+      const v11 = src[y1 * srcW + x1] ?? 0;
+
+      const top = v00 * (1 - wx) + v10 * wx;
+      const bottom = v01 * (1 - wx) + v11 * wx;
+      out[ty * targetSize + tx] = top * (1 - wy) + bottom * wy;
+    }
+  }
+
+  return out;
+}
+
+/**
+ * In-place 1D complex Radix-2 Cooley-Tukey FFT. Requires N to be a power of 2.
+ */
+function fft1d(re: Float64Array, im: Float64Array): void {
+  const n = re.length;
+  let j = 0;
+  for (let i = 1; i < n; i += 1) {
+    let bit = n >> 1;
+    while (j & bit) {
+      j ^= bit;
+      bit >>= 1;
+    }
