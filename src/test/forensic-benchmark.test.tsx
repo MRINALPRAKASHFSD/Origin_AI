@@ -85,3 +85,48 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
       expect(fft.status).toBe("insufficient_data");
       expect(fft.highFreqEnergyRatio).toBeNull();
 
+      const micro = makeSmoothGradient(4, 4);
+      const srm = computeNoiseResidualCpu(micro, 4, 4);
+      expect(srm.status).toBe("insufficient_data");
+      expect(srm.residualVariance).toBeNull();
+    });
+
+    it("computes deterministic SRM 3x3 high-pass residual variance and kurtosis", () => {
+      const a = computeNoiseResidualCpu(makeCheckerboard(64, 64, 2), 64, 64);
+      const b = computeNoiseResidualCpu(makeCheckerboard(64, 64, 2), 64, 64);
+      const smooth = computeNoiseResidualCpu(makeSmoothGradient(64, 64), 64, 64);
+
+      expect(a.status).toBe("measured");
+      expect(a).toEqual(b);
+      expect(a.residualVariance!).toBeGreaterThan(smooth.residualVariance!);
+      expect(a.residualKurtosis).not.toBeNull();
+    });
+  });
+
+  describe("Modular Remote GPU Compute Backend & CPU Fallback", () => {
+    it("falls back deterministically to CPU backend when unconfigured", async () => {
+      const backend = new RemoteGpuComputeBackend({});
+      expect(backend.isConfigured()).toBe(false);
+      expect(backend.getCapabilities().cnnArtifactDetector).toBe(false);
+
+      const lum = makeSmoothGradient(64, 64);
+      const res = await backend.runInferenceWithFallback({
+        imageBytes: new Uint8Array([1, 2, 3]),
+        luminance: lum,
+        width: 64,
+        height: 64,
+      });
+
+      expect(res.usedBackend).toBe("cpu-ts-v1");
+      expect(res.frequencySpectrum.status).toBe("measured");
+      expect(res.noiseResidual.status).toBe("measured");
+      expect(res.cnnArtifactScore).toBeNull();
+      expect(res.fallbackReason).toContain("unconfigured");
+    });
+
+    it("falls back cleanly to CPU without throwing when remote GPU endpoint is unreachable", async () => {
+      vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("ECONNREFUSED"));
+      const backend = new RemoteGpuComputeBackend({
+        endpointUrl: "http://127.0.0.1:9999",
+        timeoutMs: 200,
+      });
