@@ -159,3 +159,49 @@ function fft1d(re: Float64Array, im: Float64Array): void {
   }
 }
 
+/**
+ * Computes a deterministic 64x64 Hann-windowed 2D Radix-2 FFT radial power spectrum
+ * on ITU-R BT.709 luminance.
+ */
+export function computeFrequencySpectrum2dCpu(
+  luminance: Float64Array,
+  width: number,
+  height: number,
+  patchSize = 64,
+): FrequencySpectrum2dResult {
+  const method = `2D Radix-2 Cooley-Tukey FFT (${patchSize}x${patchSize}, 2D Hann window, DC-subtracted radial spectrum)`;
+  if (width < patchSize || height < patchSize || luminance.length < width * height) {
+    return {
+      status: "insufficient_data",
+      method,
+      patchSize,
+      highFreqEnergyRatio: null,
+      spectralRollOff: null,
+      azimuthalPeakRatio: null,
+      radialBandEnergies: [],
+      totalAcEnergy: null,
+      backendId: "cpu-ts-v1",
+    };
+  }
+
+  const patch = resampleSquareBilinear(luminance, width, height, patchSize);
+  const n = patchSize;
+  const totalCount = n * n;
+
+  let mean = 0;
+  for (let i = 0; i < totalCount; i += 1) {
+    mean += patch[i]!;
+  }
+  mean /= totalCount;
+
+  // Apply separable 2D Hann window after DC subtraction
+  const re = new Float64Array(totalCount);
+  const im = new Float64Array(totalCount);
+  const denom = Math.max(1, n - 1);
+  for (let y = 0; y < n; y += 1) {
+    const wy = 0.5 * (1 - Math.cos((2 * Math.PI * y) / denom));
+    for (let x = 0; x < n; x += 1) {
+      const wx = 0.5 * (1 - Math.cos((2 * Math.PI * x) / denom));
+      const idx = y * n + x;
+      re[idx] = (patch[idx]! - mean) * wx * wy;
+    }
