@@ -1,0 +1,48 @@
+{
+  "datasetId": "origin-ai-repo-micro-corpus",
+  "datasetVersion": "1.0.0",
+  "description": "Verified repository fixture corpus for Origin AI forensic pipeline smoke benchmarking, transformation stress testing, and corrupt-input failure boundary checks. Small sample count precludes statistical generalization or probability calibration.",
+  "license": "Internal Origin AI Repository Test Fixtures",
+  "createdAt": "2026-12-02T00:00:00.000Z",
+  "limitations": [
+    "Contains only 4 base assets (3 decodable + 1 intentionally malformed failure-boundary PNG); statistically insufficient for training or calibrating production detectors.",
+    "Does not represent diverse camera sensors, multiple diffusion model families, or web-scale compression distributions.",
+    "Transformation variants generated deterministically from these base fixtures remain correlated with the 3 base source images."
+  ],
+  "samples": [
+    {
+      "sampleId": "repo-ai-event-poster",
+      "relativePath": "test/fixtures/images/ai/event_poster.png",
+      "sha256": "16528276204cccc902613138e3a2b3525214c482fbefe0b5690027f3b749abde",
+      "source": "internal_repo_fixture",
+      "provenance": "Repository fixture asset committed in test/fixtures/images/ai/event_poster.png as synthetic AI-generated event poster.",
+      "license": "Repository MIT / Internal Test Asset",
+      "groundTruthLabel": "ai",
+      "labelVerified": true,
+      "generationMethod": "generative_poster_composite",
+      "expectedModality": "mixed_media",
+      "format": "PNG",
+      "width": 1672,
+      "height": 941,
+      "transformations": ["none"],
+      "split": "dev",
+      "corruptExpected": false
+    },
+    {
+      "sampleId": "repo-human-real-portrait",
+      "relativePath": "test/fixtures/images/human/real_portrait.jpg",
+      "sha256": "bbec2ec6eac51c6008ab48238020904a13840854133b114fa67ba0bf2f74b257",
+      "source": "internal_repo_fixture",
+      "provenance": "Repository fixture asset committed in test/fixtures/images/human/real_portrait.jpg representing human photographic portrait (EXIF stripped).",
+      "license": "Repository MIT / Internal Test Asset",
+      "groundTruthLabel": "human",
+      "labelVerified": true,
+      "generationMethod": "camera_photograph_exif_stripped",
+      "expectedModality": "photograph",
+      "format": "JPEG",
+      "width": 800,
+      "height": 1199,
+      "transformations": ["none"],
+      "split": "dev",
+      "corruptExpected": false
+    },
