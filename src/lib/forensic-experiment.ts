@@ -518,3 +518,26 @@ export function compareExperiments(
   const bc = baseline.stratifiedReport.curves;
   const cc = candidate.stratifiedReport.curves;
 
+  const deltas = {
+    accuracyDelta: deltaOrNull(bm.accuracy, cm.accuracy),
+    f1Delta: deltaOrNull(bm.f1Score, cm.f1Score),
+    rocAucDelta: deltaOrNull(bc.rocAuc, cc.rocAuc),
+    prAucDelta: deltaOrNull(bc.prAuc, cc.prAuc),
+    fprDelta: deltaOrNull(bm.falsePositiveRate, cm.falsePositiveRate),
+    fnrDelta: deltaOrNull(bm.falseNegativeRate, cm.falseNegativeRate),
+    abstentionRateDelta: Math.round((cm.abstentionRate - bm.abstentionRate) * 10000) / 10000,
+  };
+
+  return {
+    baselineId: baseline.experimentId,
+    candidateId: candidate.experimentId,
+    baselineModelVersion: baseline.modelVersion,
+    candidateModelVersion: candidate.modelVersion,
+    datasetMatch:
+      baseline.datasetId === candidate.datasetId &&
+      baseline.datasetVersion === candidate.datasetVersion,
+    deltas,
+    verdictChanges,
+    summary: `Compared ${baseline.modelVersion} -> ${candidate.modelVersion} on ${candidate.datasetId}@${candidate.datasetVersion}: ${verdictChanges.length} sample prediction change(s), accuracy delta=${deltas.accuracyDelta ?? "N/A"}, ROC-AUC delta=${deltas.rocAucDelta ?? "N/A"}.`,
+  };
+}
