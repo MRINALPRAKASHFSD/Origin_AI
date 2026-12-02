@@ -180,3 +180,39 @@ export function EvaluationDashboardPage() {
           </div>
         </div>
 
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="border-b border-border text-muted-foreground font-mono">
+              <tr>
+                <th className="py-2.5 px-3">Slice</th>
+                <th className="py-2.5 px-3">Samples</th>
+                <th className="py-2.5 px-3">Decisive</th>
+                <th className="py-2.5 px-3">Accuracy</th>
+                <th className="py-2.5 px-3">F1</th>
+                <th className="py-2.5 px-3">Abstention</th>
+                <th className="py-2.5 px-3">ROC-AUC</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {activeSlices.map((sl) => (
+                <tr key={sl.sliceKey} className="hover:bg-accent/25">
+                  <td className="py-3 px-3 font-mono font-medium text-foreground">{sl.sliceKey}</td>
+                  <td className="py-3 px-3 font-mono tabular-nums">{sl.sampleCount}</td>
+                  <td className="py-3 px-3 font-mono tabular-nums">
+                    {sl.metrics.decisiveEvaluated}
+                  </td>
+                  <td className="py-3 px-3 font-mono tabular-nums">
+                    {fmtPct(sl.metrics.accuracy)}
+                  </td>
+                  <td className="py-3 px-3 font-mono tabular-nums">{fmtNum(sl.metrics.f1Score)}</td>
+                  <td className="py-3 px-3 font-mono tabular-nums">
+                    {fmtPct(sl.metrics.abstentionRate)}
+                  </td>
+                  <td className="py-3 px-3 font-mono tabular-nums">{fmtNum(sl.curves.rocAuc)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
