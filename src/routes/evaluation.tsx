@@ -271,3 +271,45 @@ export function EvaluationDashboardPage() {
         </div>
       </section>
 
+      {/* GPU Compute Readiness & Known Limitations */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-lg border border-border bg-card p-6 space-y-3">
+          <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+            <Cpu className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>GPU Acceleration Architecture</span>
+          </h2>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Active execution backend:{" "}
+            <code className="font-mono text-foreground">{artifact.computeBackendId}</code>. 2D
+            Radix-2 FFT spectral analysis and 3x3 SRM high-pass residual computation run natively on
+            CPU without GPU dependencies. Future NVIDIA CUDA / Triton acceleration hooks into{" "}
+            <code className="font-mono">RemoteGpuComputeBackend</code> when{" "}
+            <code className="font-mono">FORENSIC_GPU_SERVICE_URL</code> is configured.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Calibration Readiness: <span className="text-foreground">{calibration.reason}</span>
+          </p>
+        </div>
+
+        <div className="rounded-lg border border-border bg-card p-6 space-y-3">
+          <h2 className="text-base font-semibold text-foreground">
+            Known Limitations &amp; Failure Cases ({rep.failureCases.length})
+          </h2>
+          <ul className="space-y-1.5 text-xs text-muted-foreground list-disc list-inside leading-relaxed">
+            {artifact.datasetSummary.limitations.map((lim, idx) => (
+              <li key={idx}>{lim}</li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <div className="pt-2">
+        <Button asChild variant="outline" size="sm">
+          <Link to="/analyze" search={{ mode: "image" }}>
+            Back to Image Analysis
+          </Link>
+        </Button>
+      </div>
+    </main>
+  );
+}
