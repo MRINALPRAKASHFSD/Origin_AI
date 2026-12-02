@@ -386,3 +386,49 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
         experimentId: "test-repro-run",
       });
 
+      expect(artifact.experimentId).toBe("test-repro-run");
+      expect(artifact.datasetId).toBe("origin-ai-repo-micro-corpus");
+      expect(artifact.datasetSummary.totalEvaluated).toBe(4);
+      expect(artifact.datasetSummary.corruptOrErroredCount).toBe(1);
+      expect(artifact.stratifiedReport.calibration.calibrationSupported).toBe(false);
+
+      const corrupt = artifact.sampleResults.find(
+        (s) => s.sampleId === "repo-corrupt-camera-photo",
+      );
+      expect(corrupt?.failedDecode).toBe(true);
+      expect(corrupt?.sha256Matched).toBe(true);
+
+      // Compare against synthetic candidate where verdicts improved
+      const candidate: ExperimentRunArtifact = structuredClone(artifact);
+      candidate.experimentId = "test-candidate";
+      candidate.modelVersion = "candidate-v1";
+      candidate.sampleResults[0] = {
+        ...candidate.sampleResults[0]!,
+        predictedVerdict: "likely_ai_generated",
+        aiLikelihood: 89,
+      };
+      const diff = compareExperiments(artifact, candidate);
+      expect(diff.datasetMatch).toBe(true);
+      expect(diff.verdictChanges.length).toBe(1);
+    });
+  });
+
+  describe("Research Evaluation Dashboard (/evaluation)", () => {
+    it("renders experimental banner, dataset size, calibration status, and switches slice tabs", async () => {
+      const { EvaluationDashboardPage } = await import("@/routes/evaluation");
+      render(<EvaluationDashboardPage />);
+
+      expect(
+        screen.getByText(/EXPERIMENTAL RESEARCH BENCHMARK — NOT PRODUCTION ACCURACY/i),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Dataset Size")).toBeInTheDocument();
+      expect(screen.getByText("Unsupported")).toBeInTheDocument();
+      expect(screen.getByText(/Calibration Readiness:/i)).toBeInTheDocument();
+
+      // Switch slice tab to By Format
+      const byFormatBtn = screen.getByRole("button", { name: "By Format" });
+      fireEvent.click(byFormatBtn);
+      expect(screen.getByText("PNG")).toBeInTheDocument();
+      expect(screen.getByText("JPEG")).toBeInTheDocument();
+    });
+  });
