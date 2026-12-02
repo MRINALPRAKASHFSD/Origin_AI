@@ -299,3 +299,48 @@ export async function runForensicExperiment(options: {
     const bytes = new Uint8Array(fs.readFileSync(absPath));
     const integrity = verifySampleBytesIntegrity(sample, bytes);
 
+    if (!integrity.valid) {
+      sampleResults.push({
+        sampleId: sample.sampleId,
+        baseSampleId: sample.sampleId,
+        filename: sample.relativePath.split("/").pop() ?? sample.sampleId,
+        groundTruthLabel: sample.groundTruthLabel,
+        labelVerified: sample.labelVerified,
+        generationMethod: sample.generationMethod,
+        format: sample.format,
+        transformation: "none",
+        split: sample.split,
+        predictedVerdict: "inconclusive",
+        aiLikelihood: 50,
+        confidence: "low",
+        detectedModality: "unknown",
+        sha256: integrity.actualSha256,
+        sha256Matched: integrity.sha256Matched,
+        failedDecode: true,
+        failureReason: integrity.reason ?? "Asset checksum or byte integrity check failed.",
+        computeBackend: "cpu-ts-v1",
+        durationMs: 0,
+        features: Object.fromEntries(AUDIT_FEATURE_NAMES.map((f) => [f, null])),
+      });
+      continue;
+    }
+
+    const baseMime =
+      sample.format === "PNG"
+        ? "image/png"
+        : sample.format === "WEBP"
+          ? "image/webp"
+          : "image/jpeg";
+
+    // Always evaluate original (`none`)
+    const baseRecord = await evaluateSingleEntry({
+      sample,
+      transformation: "none",
+      bytes,
+      mimeType: baseMime,
+      format: sample.format,
+      sha256: integrity.actualSha256,
+      sha256Matched: integrity.sha256Matched,
+      gpuAdapter,
+      useRemoteGpu: Boolean(options.useRemoteGpuIfConfigured),
+    });
