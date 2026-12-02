@@ -237,3 +237,37 @@ export function EvaluationDashboardPage() {
           </ul>
         )}
 
+        <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead className="sticky top-0 bg-secondary border-b border-border text-muted-foreground font-mono">
+              <tr>
+                <th className="py-2.5 px-3">Feature</th>
+                <th className="py-2.5 px-3">AI Mean</th>
+                <th className="py-2.5 px-3">Human Mean</th>
+                <th className="py-2.5 px-3">Fisher Ratio</th>
+                <th className="py-2.5 px-3">Single-Feat AUC</th>
+                <th className="py-2.5 px-3">Assessment</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {artifact.featureAudit.evaluatedFeatures.map((feat) => (
+                <tr key={feat.feature} className="hover:bg-accent/25">
+                  <td className="py-2.5 px-3 font-mono text-primary">{feat.feature}</td>
+                  <td className="py-2.5 px-3 font-mono tabular-nums">{fmtNum(feat.aiMean)}</td>
+                  <td className="py-2.5 px-3 font-mono tabular-nums">{fmtNum(feat.humanMean)}</td>
+                  <td className="py-2.5 px-3 font-mono tabular-nums">
+                    {fmtNum(feat.fisherDiscriminantRatio)}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono tabular-nums">
+                    {fmtNum(feat.singleFeatureRocAuc)}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono text-muted-foreground">
+                    {feat.utilityAssessment}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
