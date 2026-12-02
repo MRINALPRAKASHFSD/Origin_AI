@@ -157,3 +157,26 @@ export function EvaluationDashboardPage() {
             </p>
           </div>
 
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ["byTransformation", "By Transformation"],
+                ["byFormat", "By Format"],
+                ["byModality", "By Modality"],
+                ["byCategory", "By Class"],
+              ] as const
+            ).map(([key, label]) => (
+              <Button
+                key={key}
+                type="button"
+                size="sm"
+                variant={sliceTab === key ? "default" : "outline"}
+                onClick={() => setSliceTab(key)}
+                className="text-xs cursor-pointer"
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
