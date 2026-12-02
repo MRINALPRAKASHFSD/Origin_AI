@@ -224,3 +224,49 @@ async function evaluateSingleEntry(params: {
         ? "remote-nvidia-cuda-v1"
         : "cpu-ts-v1";
 
+    return {
+      sampleId: variantId,
+      baseSampleId: sample.sampleId,
+      filename: variantFilename,
+      groundTruthLabel: sample.groundTruthLabel,
+      labelVerified: sample.labelVerified,
+      generationMethod: sample.generationMethod,
+      format,
+      transformation,
+      split: sample.split,
+      predictedVerdict: baseline.predictedVerdict,
+      aiLikelihood: baseline.aiLikelihood,
+      confidence: baseline.confidence,
+      detectedModality: norm.contentModality?.detectedClass ?? "unknown",
+      sha256,
+      sha256Matched,
+      failedDecode: false,
+      computeBackend: backend,
+      durationMs: Math.round(performance.now() - t0),
+      features,
+    };
+  } catch (err) {
+    return {
+      sampleId: variantId,
+      baseSampleId: sample.sampleId,
+      filename: variantFilename,
+      groundTruthLabel: sample.groundTruthLabel,
+      labelVerified: sample.labelVerified,
+      generationMethod: sample.generationMethod,
+      format,
+      transformation,
+      split: sample.split,
+      predictedVerdict: "inconclusive",
+      aiLikelihood: 50,
+      confidence: "low",
+      detectedModality: "unknown",
+      sha256,
+      sha256Matched,
+      failedDecode: true,
+      failureReason: err instanceof Error ? err.message : "Image decode failed",
+      computeBackend: "cpu-ts-v1",
+      durationMs: Math.round(performance.now() - t0),
+      features: Object.fromEntries(AUDIT_FEATURE_NAMES.map((f) => [f, null])),
+    };
+  }
+}
