@@ -46,3 +46,42 @@
       "split": "dev",
       "corruptExpected": false
     },
+    {
+      "sampleId": "repo-edited-leetcode-cert",
+      "relativePath": "test/fixtures/images/edited/leetcode_cert.png",
+      "sha256": "74c5bba3e6d5402da2a788d26795237aa81209f7d8a28db76fd96e9285a332a6",
+      "source": "internal_repo_fixture",
+      "provenance": "Repository fixture asset committed in test/fixtures/images/edited/leetcode_cert.png representing graphic certificate/edited render.",
+      "license": "Repository MIT / Internal Test Asset",
+      "groundTruthLabel": "edited",
+      "labelVerified": true,
+      "generationMethod": "digital_certificate_composite",
+      "expectedModality": "vector_graphic",
+      "format": "PNG",
+      "width": 900,
+      "height": 1602,
+      "transformations": ["none"],
+      "split": "validation",
+      "corruptExpected": false
+    },
+    {
+      "sampleId": "repo-corrupt-camera-photo",
+      "relativePath": "test/fixtures/images/human/camera_photo.png",
+      "sha256": "7ee70fbd894faa8dd77f2be979a6dd11ba06d169be0440189a208dd1b5ceeb64",
+      "source": "internal_repo_fixture",
+      "provenance": "Repository corrupt/malformed test fixture (2,009 bytes) in test/fixtures/images/human/camera_photo.png; tests fail-closed decoder error handling.",
+      "license": "Repository MIT / Internal Test Asset",
+      "groundTruthLabel": "unknown",
+      "labelVerified": false,
+      "generationMethod": "malformed_binary_test_payload",
+      "expectedModality": "unknown",
+      "format": "PNG",
+      "width": 0,
+      "height": 0,
+      "transformations": ["none"],
+      "split": "validation",
+      "corruptExpected": true,
+      "notes": "Intentionally non-decodable payload; groundTruthLabel marked unknown (labelVerified=false) per Phase 3 strict labeling policy."
+    }
+  ]
+}
