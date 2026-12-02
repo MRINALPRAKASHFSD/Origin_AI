@@ -344,3 +344,49 @@ export async function runForensicExperiment(options: {
       gpuAdapter,
       useRemoteGpu: Boolean(options.useRemoteGpuIfConfigured),
     });
+    sampleResults.push(baseRecord);
+
+    // Optional deterministic transformation stress-tests on decodable verified assets
+    if (!baseRecord.failedDecode && !sample.corruptExpected) {
+      for (const tf of transforms) {
+        if (tf === "none") continue;
+        try {
+          const transformed = await applyDeterministicTransform(bytes, tf);
+          const rec = await evaluateSingleEntry({
+            sample,
+            transformation: tf,
+            bytes: transformed.bytes,
+            mimeType: transformed.mimeType,
+            format: transformed.format,
+            sha256: integrity.actualSha256,
+            sha256Matched: true,
+            gpuAdapter,
+            useRemoteGpu: Boolean(options.useRemoteGpuIfConfigured),
+          });
+          sampleResults.push(rec);
+        } catch (err) {
+          sampleResults.push({
+            sampleId: `${sample.sampleId}__${tf}`,
+            baseSampleId: sample.sampleId,
+            filename: `${sample.sampleId}_${tf}`,
+            groundTruthLabel: sample.groundTruthLabel,
+            labelVerified: sample.labelVerified,
+            generationMethod: sample.generationMethod,
+            format: sample.format,
+            transformation: tf,
+            split: sample.split,
+            predictedVerdict: "inconclusive",
+            aiLikelihood: 50,
+            confidence: "low",
+            detectedModality: "unknown",
+            sha256: integrity.actualSha256,
+            sha256Matched: true,
+            failedDecode: true,
+            failureReason: err instanceof Error ? err.message : "Transform failed",
+            computeBackend: "cpu-ts-v1",
+            durationMs: 0,
+            features: Object.fromEntries(AUDIT_FEATURE_NAMES.map((f) => [f, null])),
+          });
+        }
+      }
+    }
