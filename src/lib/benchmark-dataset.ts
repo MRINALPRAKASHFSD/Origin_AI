@@ -196,3 +196,40 @@ export async function applyDeterministicTransform(
     return { bytes: imageBytes, mimeType, format };
   }
 
+  if (transform === "jpeg_q75" || transform === "jpeg_q50") {
+    const quality = transform === "jpeg_q75" ? 75 : 50;
+    const out = await base
+      .flatten({ background: { r: 255, g: 255, b: 255 } })
+      .jpeg({ quality })
+      .toBuffer();
+    return { bytes: new Uint8Array(out), mimeType: "image/jpeg", format: "JPEG" };
+  }
+
+  if (transform === "reencoded_png") {
+    const out = await base.png({ compressionLevel: 9 }).toBuffer();
+    return { bytes: new Uint8Array(out), mimeType: "image/png", format: "PNG" };
+  }
+
+  if (transform === "resize_50pct") {
+    const targetW = Math.max(16, Math.round(width * 0.5));
+    const targetH = Math.max(16, Math.round(height * 0.5));
+    const out = await base.resize(targetW, targetH, { kernel: "lanczos3" }).png().toBuffer();
+    return { bytes: new Uint8Array(out), mimeType: "image/png", format: "PNG" };
+  }
+
+  if (transform === "crop_center") {
+    const cropW = Math.max(16, Math.round(width * 0.6));
+    const cropH = Math.max(16, Math.round(height * 0.6));
+    const left = Math.max(0, Math.floor((width - cropW) / 2));
+    const top = Math.max(0, Math.floor((height - cropH) / 2));
+    const out = await base.extract({ left, top, width: cropW, height: cropH }).png().toBuffer();
+    return { bytes: new Uint8Array(out), mimeType: "image/png", format: "PNG" };
+  }
+
+  if (transform === "blur_sigma_1") {
+    const out = await base.blur(1.0).png().toBuffer();
+    return { bytes: new Uint8Array(out), mimeType: "image/png", format: "PNG" };
+  }
+
+  throw new Error(`Unsupported benchmark transformation: ${String(transform)}`);
+}
