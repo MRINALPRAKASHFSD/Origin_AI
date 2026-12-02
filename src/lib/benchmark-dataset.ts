@@ -65,3 +65,26 @@ export const BenchmarkDatasetSampleSchema = z
     width: z.number().int().min(0).max(32768),
     height: z.number().int().min(0).max(32768),
     transformations: z.array(ImageTransformationSchema).min(1).default(["none"]),
+    split: DatasetSplitSchema,
+    corruptExpected: z.boolean().optional().default(false),
+    notes: z.string().max(600).optional(),
+  })
+  .superRefine((sample, ctx) => {
+    if (sample.groundTruthLabel === "unknown" && sample.labelVerified) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["labelVerified"],
+        message: "Samples with groundTruthLabel 'unknown' cannot be marked labelVerified=true.",
+      });
+    }
+    if (!sample.corruptExpected && (sample.width <= 0 || sample.height <= 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["width"],
+        message: "Non-corrupt benchmark samples must declare positive width and height.",
+      });
+    }
+  });
+
+export type BenchmarkDatasetSample = z.infer<typeof BenchmarkDatasetSampleSchema>;
+
