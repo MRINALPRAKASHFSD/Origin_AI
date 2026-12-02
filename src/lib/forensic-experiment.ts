@@ -152,3 +152,42 @@ export function extractNumericFeatures(norm: NormalizedImageOutput): Record<stri
   };
 }
 
+/**
+ * Conservative pixel-only baseline evaluation without multimodal VLM inference.
+ * Refuses to invent decisive authorship claims from isolated scalar statistics alone:
+ * scores stay strictly near neutral 50 (`inconclusive`) because pixel statistics alone
+ * are not a trained AI classifier; empirical VLM + future CNN/ViT models override this.
+ */
+function scorePixelBaselineConservatively(norm: NormalizedImageOutput): {
+  predictedVerdict: ImageDetectionVerdict;
+  aiLikelihood: number;
+  confidence: "low" | "medium" | "high";
+} {
+  const spectral = norm.structuralMetrics.spectralMetrics;
+  const anomalies = norm.anomalyDetection;
+
+  // Bounded exploratory heuristic offset without pretending decisive classifier status
+  let offset = 0;
+  if (
+    norm.structuralMetrics.frequencyDomainStatus === "measured" &&
+    spectral &&
+    (spectral.azimuthalPeakRatio ?? 0) >= 3.0
+  ) {
+    offset += 8;
+  }
+  if (
+    anomalies?.status === "completed" &&
+    anomalies.anomalyCount >= 2 &&
+    norm.contentModality?.detectedClass === "photograph"
+  ) {
+    offset += 6;
+  }
+
+  const aiLikelihood = Math.max(5, Math.min(95, 50 + offset));
+  return {
+    predictedVerdict: "inconclusive",
+    aiLikelihood,
+    confidence: "low",
+  };
+}
+
