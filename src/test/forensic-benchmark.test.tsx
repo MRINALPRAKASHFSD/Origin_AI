@@ -130,3 +130,48 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
         endpointUrl: "http://127.0.0.1:9999",
         timeoutMs: 200,
       });
+      expect(backend.isConfigured()).toBe(true);
+
+      const lum = makeCheckerboard(64, 64, 2);
+      const res = await backend.runInferenceWithFallback({
+        imageBytes: new Uint8Array([1, 2, 3]),
+        luminance: lum,
+        width: 64,
+        height: 64,
+      });
+
+      expect(res.usedBackend).toBe("cpu-ts-v1");
+      expect(res.frequencySpectrum.status).toBe("measured");
+      expect(res.fallbackReason).toContain("ECONNREFUSED");
+    });
+  });
+
+  describe("Benchmark Dataset Schema, Provenance & Transform Robustness", () => {
+    const validBaseSample = {
+      sampleId: "s-1",
+      relativePath: "test/fixtures/images/ai/event_poster.png",
+      source: "internal-test",
+      provenance: "Verified AI-generated test poster fixture",
+      license: "Internal",
+      groundTruthLabel: "ai" as const,
+      labelVerified: true,
+      generationMethod: "diffusion_poster",
+      expectedModality: "mixed_media" as const,
+      format: "PNG" as const,
+      width: 1672,
+      height: 941,
+      transformations: ["none" as const],
+      split: "holdout" as const,
+      corruptExpected: false,
+    };
+
+    const validManifest: BenchmarkDatasetManifest = {
+      datasetId: "test-ds",
+      datasetVersion: "1.0.0",
+      description: "Unit test dataset manifest",
+      license: "Internal",
+      createdAt: "2026-12-01T00:00:00Z",
+      limitations: ["Small test manifest"],
+      samples: [validBaseSample],
+    };
+
