@@ -1,0 +1,203 @@
+{
+  "experimentId": "exp-origin-ai-repo-micro-corpus-2026-12-02T07-35-05",
+  "executedAt": "2026-12-02T07:35:05.444Z",
+  "datasetId": "origin-ai-repo-micro-corpus",
+  "datasetVersion": "1.0.0",
+  "modelVersion": "pixel-heuristic-baseline-v3.0.0",
+  "metricEngineVersion": "3.0.0",
+  "computeBackendId": "cpu-ts-v1",
+  "experimentalWarning": "EXPERIMENTAL RESEARCH BENCHMARK — Do NOT represent these offline corpus metrics as production classification accuracy.",
+  "config": {
+    "evaluationMode": "pixel_baseline",
+    "includeTransforms": ["none", "jpeg_q75", "jpeg_q50", "resize_50pct", "crop_center"],
+    "useRemoteGpuIfConfigured": false,
+    "abstentionBand": [40, 60]
+  },
+  "datasetSummary": {
+    "totalEvaluated": 16,
+    "baseSampleCount": 4,
+    "corruptOrErroredCount": 1,
+    "classDistribution": {
+      "ai": 5,
+      "human": 5,
+      "edited": 5,
+      "unknown": 1
+    },
+    "limitations": [
+      "Contains only 4 base assets (3 decodable + 1 intentionally malformed failure-boundary PNG); statistically insufficient for training or calibrating production detectors.",
+      "Does not represent diverse camera sensors, multiple diffusion model families, or web-scale compression distributions.",
+      "Transformation variants generated deterministically from these base fixtures remain correlated with the 3 base source images.",
+      "Offline pixel baseline evaluates deterministic structural/spectral/noise features only; scalar pixel statistics alone abstain ('inconclusive') rather than claiming decisive AI authorship.",
+      "Probability calibration not justified: requires >= 50 binary samples and >= 20 per class (observed: 10 total, 5 AI, 5 Human). Scores must remain labeled uncalibrated."
+    ]
+  },
+  "stratifiedReport": {
+    "overall": {
+      "totalEvaluated": 16,
+      "decisiveEvaluated": 0,
+      "accuracy": null,
+      "precision": null,
+      "recall": null,
+      "f1Score": null,
+      "falsePositiveRate": null,
+      "falseNegativeRate": null,
+      "abstentionRate": 1,
+      "averageConfidence": 0.35,
+      "confusionMatrix": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 0,
+        "fn": 0,
+        "inconclusive": 16,
+        "editedCount": 0
+      },
+      "scoreDistributionByClass": {
+        "ai": {
+          "count": 5,
+          "meanScore": 50,
+          "minScore": 50,
+          "maxScore": 50
+        },
+        "human": {
+          "count": 5,
+          "meanScore": 50,
+          "minScore": 50,
+          "maxScore": 50
+        },
+        "edited": {
+          "count": 5,
+          "meanScore": 50,
+          "minScore": 50,
+          "maxScore": 50
+        },
+        "unknown": {
+          "count": 1,
+          "meanScore": 50,
+          "minScore": 50,
+          "maxScore": 50
+        }
+      },
+      "benchmarkStatus": "MEASURED",
+      "statusSummary": "Measured across 16 benchmark samples (0 decisive, 16 abstentions). Accuracy: N/A, F1: N/A."
+    },
+    "curves": {
+      "positiveCount": 5,
+      "negativeCount": 5,
+      "rocAuc": 0.5,
+      "prAuc": 0.75,
+      "rocCurve": [
+        {
+          "threshold": 101,
+          "tpr": 0,
+          "fpr": 0,
+          "tp": 0,
+          "fp": 0,
+          "tn": 5,
+          "fn": 5
+        },
+        {
+          "threshold": 50,
+          "tpr": 1,
+          "fpr": 1,
+          "tp": 5,
+          "fp": 5,
+          "tn": 0,
+          "fn": 0
+        },
+        {
+          "threshold": -1,
+          "tpr": 1,
+          "fpr": 1,
+          "tp": 5,
+          "fp": 5,
+          "tn": 0,
+          "fn": 0
+        }
+      ],
+      "prCurve": [
+        {
+          "threshold": 101,
+          "precision": 1,
+          "recall": 0
+        },
+        {
+          "threshold": 50,
+          "precision": 0.5,
+          "recall": 1
+        },
+        {
+          "threshold": -1,
+          "precision": 0.5,
+          "recall": 1
+        }
+      ],
+      "note": "Small sample count limits statistical reliability of ROC/PR curves."
+    },
+    "calibration": {
+      "calibrationSupported": false,
+      "sampleCount": 10,
+      "positiveCount": 5,
+      "negativeCount": 5,
+      "brierScore": 0.25,
+      "expectedCalibrationError": 0,
+      "recommendedMethod": "none_insufficient_data",
+      "bins": [
+        {
+          "binLabel": "0-20%",
+          "rangeMin": 0,
+          "rangeMax": 0.2,
+          "count": 0,
+          "meanPredictedProb": 0,
+          "empiricalAiRate": 0
+        },
+        {
+          "binLabel": "20-40%",
+          "rangeMin": 0.2,
+          "rangeMax": 0.4,
+          "count": 0,
+          "meanPredictedProb": 0,
+          "empiricalAiRate": 0
+        },
+        {
+          "binLabel": "40-60%",
+          "rangeMin": 0.4,
+          "rangeMax": 0.6,
+          "count": 10,
+          "meanPredictedProb": 0.5,
+          "empiricalAiRate": 0.5
+        },
+        {
+          "binLabel": "60-80%",
+          "rangeMin": 0.6,
+          "rangeMax": 0.8,
+          "count": 0,
+          "meanPredictedProb": 0,
+          "empiricalAiRate": 0
+        },
+        {
+          "binLabel": "80-100%",
+          "rangeMin": 0.8,
+          "rangeMax": 1,
+          "count": 0,
+          "meanPredictedProb": 0,
+          "empiricalAiRate": 0
+        }
+      ],
+      "reason": "Probability calibration not justified: requires >= 50 binary samples and >= 20 per class (observed: 10 total, 5 AI, 5 Human). Scores must remain labeled uncalibrated."
+    },
+    "classDistribution": {
+      "ai": 5,
+      "human": 5,
+      "edited": 5,
+      "unknown": 1
+    },
+    "byCategory": [
+      {
+        "sliceKey": "ai",
+        "sampleCount": 5,
+        "classDistribution": {
+          "ai": 5,
+          "human": 0,
+          "edited": 0,
+          "unknown": 0
+        },
