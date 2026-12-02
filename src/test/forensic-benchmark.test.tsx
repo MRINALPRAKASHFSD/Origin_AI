@@ -344,3 +344,45 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
           aiLikelihood: 88,
           confidence: "high",
         });
+        largeItems.push({
+          id: `hu-${i}`,
+          filename: `hu-${i}.jpg`,
+          groundTruth: "human",
+          predictedVerdict: "likely_human_created",
+          aiLikelihood: 12,
+          confidence: "high",
+        });
+      }
+      expect(largeItems.length).toBeGreaterThanOrEqual(CALIBRATION_MIN_DECISIVE_SAMPLES);
+      const fullCal = evaluateCalibration(largeItems);
+      expect(fullCal.calibrationSupported).toBe(true);
+      expect(fullCal.brierScore).toBeLessThan(0.05);
+      expect(fullCal.bins.some((b) => b.count > 0)).toBe(true);
+    });
+
+    it("flags collinear feature pairs exceeding |r| >= 0.85", () => {
+      const samples = [
+        { sampleId: "a1", groundTruth: "ai" as const, features: { rStdev: 10, gStdev: 10.1 } },
+        { sampleId: "a2", groundTruth: "ai" as const, features: { rStdev: 20, gStdev: 20.2 } },
+        { sampleId: "h1", groundTruth: "human" as const, features: { rStdev: 45, gStdev: 45.1 } },
+        { sampleId: "h2", groundTruth: "human" as const, features: { rStdev: 60, gStdev: 59.9 } },
+      ];
+
+      const audit = evaluateFeatureDiscrimination(samples, ["rStdev", "gStdev"], 0.85);
+      expect(audit.redundantPairCount).toBe(1);
+      expect(audit.correlatedPairs[0]?.featureA).toBe("rStdev");
+      expect(audit.correlatedPairs[0]?.featureB).toBe("gStdev");
+      expect(audit.correlatedPairs[0]?.pearsonR).toBeGreaterThan(0.99);
+      expect(audit.warnings.some((w) => w.includes("highly correlated feature pair"))).toBe(true);
+    });
+  });
+
+  describe("Reproducible Experiment Runner & Comparison", () => {
+    it("runs deterministic baseline experiment on repo manifest and catches corrupt decode failure", async () => {
+      const manifestPath = path.resolve(process.cwd(), "test/fixtures/benchmark-manifest.json");
+      const artifact = await runForensicExperiment({
+        manifestPath,
+        workspaceRoot: process.cwd(),
+        experimentId: "test-repro-run",
+      });
+
