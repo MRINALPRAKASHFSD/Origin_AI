@@ -122,3 +122,40 @@ function fft1d(re: Float64Array, im: Float64Array): void {
       j ^= bit;
       bit >>= 1;
     }
+    j ^= bit;
+    if (i < j) {
+      const tmpR = re[i]!;
+      const tmpI = im[i]!;
+      re[i] = re[j]!;
+      im[i] = im[j]!;
+      re[j] = tmpR;
+      im[j] = tmpI;
+    }
+  }
+
+  for (let len = 2; len <= n; len <<= 1) {
+    const half = len >> 1;
+    const angleStep = (-2 * Math.PI) / len;
+    for (let i = 0; i < n; i += len) {
+      for (let k = 0; k < half; k += 1) {
+        const theta = angleStep * k;
+        const wr = Math.cos(theta);
+        const wi = Math.sin(theta);
+
+        const evenIdx = i + k;
+        const oddIdx = evenIdx + half;
+
+        const or = re[oddIdx]!;
+        const oi = im[oddIdx]!;
+        const tr = wr * or - wi * oi;
+        const ti = wr * oi + wi * or;
+
+        re[oddIdx] = re[evenIdx]! - tr;
+        im[oddIdx] = im[evenIdx]! - ti;
+        re[evenIdx] = re[evenIdx]! + tr;
+        im[evenIdx] = im[evenIdx]! + ti;
+      }
+    }
+  }
+}
+
