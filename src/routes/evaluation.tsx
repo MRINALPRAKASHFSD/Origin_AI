@@ -126,3 +126,34 @@ export function EvaluationDashboardPage() {
           </div>
         </dl>
 
+        {/* Class Distribution */}
+        <div className="rounded-lg border border-border bg-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-0.5">
+            <h2 className="text-sm font-semibold text-foreground">Class Distribution</h2>
+            <p className="text-xs text-muted-foreground">
+              Experiment ID: <code className="font-mono">{artifact.experimentId}</code> · Metric
+              Engine <code className="font-mono">v{artifact.metricEngineVersion}</code>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums">
+            <Badge variant="outline">AI: {rep.classDistribution.ai}</Badge>
+            <Badge variant="outline">Human: {rep.classDistribution.human}</Badge>
+            <Badge variant="outline">Edited: {rep.classDistribution.edited}</Badge>
+            <Badge variant="outline">Unknown/Corrupt: {rep.classDistribution.unknown}</Badge>
+          </div>
+        </div>
+      </section>
+
+      {/* Stratified Performance Breakdown */}
+      <section className="rounded-lg border border-border bg-card p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold text-foreground">
+              Stratified Benchmark Breakdown
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Performance sliced independently across transformations, formats, modalities, and
+              ground-truth classes.
+            </p>
+          </div>
+
