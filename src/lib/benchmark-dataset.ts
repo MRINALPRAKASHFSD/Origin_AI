@@ -127,3 +127,38 @@ export function resolveSafeSamplePath(workspaceRoot: string, relativePath: strin
   return candidate;
 }
 
+export function computeBytesSha256(bytes: Uint8Array): string {
+  return crypto.createHash("sha256").update(bytes).digest("hex");
+}
+
+export interface SampleIntegrityCheckResult {
+  sampleId: string;
+  valid: boolean;
+  actualSha256: string;
+  sha256Matched: boolean;
+  reason?: string | undefined;
+}
+
+export function verifySampleBytesIntegrity(
+  sample: BenchmarkDatasetSample,
+  bytes: Uint8Array,
+): SampleIntegrityCheckResult {
+  const actualSha256 = computeBytesSha256(bytes);
+  if (bytes.length === 0) {
+    return {
+      sampleId: sample.sampleId,
+      valid: false,
+      actualSha256,
+      sha256Matched: false,
+      reason: "Asset file is empty (0 bytes).",
+    };
+  }
+  if (sample.sha256 && sample.sha256.toLowerCase() !== actualSha256.toLowerCase()) {
+    return {
+      sampleId: sample.sampleId,
+      valid: false,
+      actualSha256,
+      sha256Matched: false,
+      reason: `SHA-256 mismatch (expected ${sample.sha256.slice(0, 12)}..., got ${actualSha256.slice(0, 12)}...).`,
+    };
+  }
