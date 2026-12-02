@@ -175,3 +175,47 @@ describe("Forensic Benchmark, Signal Processing & Calibration Suite", () => {
       samples: [validBaseSample],
     };
 
+    it("validates a well-formed manifest and blocks unknown+labelVerified, duplicates, and traversal", () => {
+      expect(() => validateBenchmarkManifest(validManifest)).not.toThrow();
+
+      // Rejects unknown with labelVerified=true
+      expect(() =>
+        validateBenchmarkManifest({
+          ...validManifest,
+          samples: [{ ...validBaseSample, groundTruthLabel: "unknown", labelVerified: true }],
+        }),
+      ).toThrow(/unknown/i);
+
+      // Rejects duplicate sampleIds
+      expect(() =>
+        validateBenchmarkManifest({
+          ...validManifest,
+          samples: [validBaseSample, { ...validBaseSample }],
+        }),
+      ).toThrow(/Duplicate sampleId/i);
+
+      // Rejects path traversal
+      expect(() =>
+        validateBenchmarkManifest({
+          ...validManifest,
+          samples: [{ ...validBaseSample, relativePath: "../../etc/passwd" }],
+        }),
+      ).toThrow();
+
+      expect(() => resolveSafeSamplePath("/tmp/workspace", "../outside.png")).toThrow();
+    });
+
+    it("verifies SHA-256 sample integrity and fails closed on byte mismatch", () => {
+      const bytes = Uint8Array.from([10, 20, 30, 40]);
+      const actualHash = crypto.createHash("sha256").update(bytes).digest("hex");
+
+      const ok = verifySampleBytesIntegrity({ ...validBaseSample, sha256: actualHash }, bytes);
+      expect(ok.sha256Matched).toBe(true);
+
+      const mismatch = verifySampleBytesIntegrity(
+        { ...validBaseSample, sha256: "0".repeat(64) },
+        bytes,
+      );
+      expect(mismatch.sha256Matched).toBe(false);
+    });
+
