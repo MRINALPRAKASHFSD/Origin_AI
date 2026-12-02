@@ -432,3 +432,49 @@ export async function runForensicExperiment(options: {
     );
   }
 
+  const executedAt = new Date().toISOString();
+  const experimentId =
+    options.experimentId ??
+    `exp-${manifest.datasetId}-${executedAt.replace(/[:.]/g, "-").slice(0, 19)}`;
+
+  const modelVersion = options.modelVersion ?? `pixel-heuristic-baseline-v${METRIC_ENGINE_VERSION}`;
+
+  const limitations = [
+    ...manifest.limitations,
+    "Offline pixel baseline evaluates deterministic structural/spectral/noise features only; scalar pixel statistics alone abstain ('inconclusive') rather than claiming decisive AI authorship.",
+    ...(stratifiedReport.calibration.calibrationSupported
+      ? []
+      : [stratifiedReport.calibration.reason]),
+  ];
+
+  return {
+    experimentId,
+    executedAt,
+    datasetId: manifest.datasetId,
+    datasetVersion: manifest.datasetVersion,
+    modelVersion,
+    metricEngineVersion: METRIC_ENGINE_VERSION,
+    computeBackendId:
+      options.useRemoteGpuIfConfigured && gpuAdapter.isConfigured()
+        ? "remote-nvidia-cuda-v1"
+        : "cpu-ts-v1",
+    experimentalWarning:
+      "EXPERIMENTAL RESEARCH BENCHMARK — Do NOT represent these offline corpus metrics as production classification accuracy.",
+    config: {
+      evaluationMode: "pixel_baseline",
+      includeTransforms: transforms,
+      useRemoteGpuIfConfigured: Boolean(options.useRemoteGpuIfConfigured),
+      abstentionBand: [40, 60],
+    },
+    datasetSummary: {
+      totalEvaluated: sampleResults.length,
+      baseSampleCount: manifest.samples.length,
+      corruptOrErroredCount: sampleResults.filter((r) => r.failedDecode).length,
+      classDistribution: stratifiedReport.classDistribution,
+      limitations,
+    },
+    stratifiedReport,
+    featureAudit,
+    sampleResults,
+  };
+}
