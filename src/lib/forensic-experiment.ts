@@ -478,3 +478,43 @@ export async function runForensicExperiment(options: {
     sampleResults,
   };
 }
+
+function deltaOrNull(a: number | null, b: number | null): number | null {
+  if (a === null || b === null) return null;
+  return Math.round((b - a) * 10000) / 10000;
+}
+
+/**
+ * Compares two reproducible experiment runs (`baseline` vs `candidate`)
+ * across primary accuracy/ROC/FPR/FNR metrics and per-sample verdict shifts.
+ */
+export function compareExperiments(
+  baseline: ExperimentRunArtifact,
+  candidate: ExperimentRunArtifact,
+): ExperimentComparisonResult {
+  const bMap = new Map(baseline.sampleResults.map((s) => [s.sampleId, s]));
+  const verdictChanges: ExperimentComparisonResult["verdictChanges"] = [];
+
+  for (const candSample of candidate.sampleResults) {
+    const baseSample = bMap.get(candSample.sampleId);
+    if (!baseSample) continue;
+    if (
+      baseSample.predictedVerdict !== candSample.predictedVerdict ||
+      baseSample.aiLikelihood !== candSample.aiLikelihood
+    ) {
+      verdictChanges.push({
+        sampleId: candSample.sampleId,
+        groundTruth: candSample.groundTruthLabel,
+        baselineVerdict: baseSample.predictedVerdict,
+        candidateVerdict: candSample.predictedVerdict,
+        baselineScore: baseSample.aiLikelihood,
+        candidateScore: candSample.aiLikelihood,
+      });
+    }
+  }
+
+  const bm = baseline.stratifiedReport.overall;
+  const cm = candidate.stratifiedReport.overall;
+  const bc = baseline.stratifiedReport.curves;
+  const cc = candidate.stratifiedReport.curves;
+
