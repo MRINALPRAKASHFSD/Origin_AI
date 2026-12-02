@@ -248,3 +248,49 @@ export function computeFrequencySpectrum2dCpu(
   let totalAcPower = 0;
   let highFreqPower = 0;
 
+  for (let v = 0; v < n; v += 1) {
+    const dv = v <= half ? v : v - n;
+    for (let u = 0; u < n; u += 1) {
+      if (u === 0 && v === 0) continue; // Skip DC bin
+      const du = u <= half ? u : u - n;
+      const radiusNorm = Math.sqrt(du * du + dv * dv) / half; // [0, sqrt(2)]
+      if (radiusNorm > 1.0) continue; // Restrict to isotropic Nyquist disk
+
+      const idx = v * n + u;
+      const magSq = (re[idx]! * re[idx]! + im[idx]! * im[idx]!) / totalCount;
+      totalAcPower += magSq;
+      if (radiusNorm >= 0.5) {
+        highFreqPower += magSq;
+      }
+      const bin = Math.min(numBins - 1, Math.floor(radiusNorm * numBins));
+      binSums[bin]! += magSq;
+      binCounts[bin]! += 1;
+    }
+  }
+
+  const radialBandEnergies: number[] = [];
+  let sumMeanBand = 0;
+  let maxBandMean = 0;
+  for (let b = 0; b < numBins; b += 1) {
+    const meanBand = binCounts[b]! > 0 ? binSums[b]! / binCounts[b]! : 0;
+    const logEnergy = roundTo(Math.log1p(meanBand), 4);
+    radialBandEnergies.push(logEnergy);
+    sumMeanBand += meanBand;
+    if (meanBand > maxBandMean) maxBandMean = meanBand;
+  }
+
+  const avgBand = sumMeanBand / numBins;
+  const azimuthalPeakRatio = avgBand > 0 ? roundTo(maxBandMean / avgBand, 3) : 0;
+  const highFreqEnergyRatio = totalAcPower > 0 ? roundTo(highFreqPower / totalAcPower, 4) : 0;
+
+  // Spectral roll-off (85% cumulative AC power across 8 Nyquist rings)
+  let cumulative = 0;
+  let rollOff = 1.0;
+  for (let b = 0; b < numBins; b += 1) {
+    cumulative += binSums[b]!;
+    if (totalAcPower > 0 && cumulative / totalAcPower >= 0.85) {
+      rollOff = roundTo((b + 1) / numBins, 3);
+      break;
+    }
+  }
+
