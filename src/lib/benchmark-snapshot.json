@@ -850,3 +850,219 @@
               "minScore": 0,
               "maxScore": 0
             }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 3 benchmark samples (0 decisive, 3 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 1,
+          "negativeCount": 1,
+          "rocAuc": 0.5,
+          "prAuc": 0.75,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 1,
+              "fn": 1
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.5,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.5,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "jpeg_q50",
+        "sampleCount": 3,
+        "classDistribution": {
+          "ai": 1,
+          "human": 1,
+          "edited": 1,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 3,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 3,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 3 benchmark samples (0 decisive, 3 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 1,
+          "negativeCount": 1,
+          "rocAuc": 0.5,
+          "prAuc": 0.75,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 1,
+              "fn": 1
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.5,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.5,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "resize_50pct",
+        "sampleCount": 3,
+        "classDistribution": {
+          "ai": 1,
+          "human": 1,
+          "edited": 1,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 3,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 3,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
