@@ -270,3 +270,32 @@ async function evaluateSingleEntry(params: {
     };
   }
 }
+
+/**
+ * Runs a reproducible forensic benchmark experiment against a validated manifest on disk.
+ */
+export async function runForensicExperiment(options: {
+  manifestPath: string;
+  workspaceRoot?: string | undefined;
+  includeTransforms?: ImageTransformation[] | undefined;
+  useRemoteGpuIfConfigured?: boolean | undefined;
+  modelVersion?: string | undefined;
+  experimentId?: string | undefined;
+}): Promise<ExperimentRunArtifact> {
+  const workspaceRoot = options.workspaceRoot ?? process.cwd();
+  const rawJson = JSON.parse(fs.readFileSync(options.manifestPath, "utf8")) as unknown;
+  const manifest: BenchmarkDatasetManifest = validateBenchmarkManifest(rawJson);
+
+  const transforms: ImageTransformation[] =
+    options.includeTransforms && options.includeTransforms.length > 0
+      ? options.includeTransforms
+      : ["none"];
+
+  const gpuAdapter = new RemoteGpuComputeBackend();
+  const sampleResults: SampleExperimentRecord[] = [];
+
+  for (const sample of manifest.samples) {
+    const absPath = resolveSafeSamplePath(workspaceRoot, sample.relativePath);
+    const bytes = new Uint8Array(fs.readFileSync(absPath));
+    const integrity = verifySampleBytesIntegrity(sample, bytes);
+
