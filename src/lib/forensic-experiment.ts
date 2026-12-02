@@ -111,3 +111,44 @@ export interface ExperimentComparisonResult {
     fnrDelta: number | null;
     abstentionRateDelta: number;
   };
+  verdictChanges: Array<{
+    sampleId: string;
+    groundTruth: GroundTruthClass;
+    baselineVerdict: ImageDetectionVerdict;
+    candidateVerdict: ImageDetectionVerdict;
+    baselineScore: number;
+    candidateScore: number;
+  }>;
+  summary: string;
+}
+
+/**
+ * Extracts flat numeric feature map from normalized pixel/structural metrics
+ * for correlation auditing and transformation stability checks.
+ */
+export function extractNumericFeatures(norm: NormalizedImageOutput): Record<string, number | null> {
+  const sm = norm.structuralMetrics;
+  return {
+    rMean: sm.channelStats?.r.mean ?? null,
+    gMean: sm.channelStats?.g.mean ?? null,
+    bMean: sm.channelStats?.b.mean ?? null,
+    rStdev: sm.channelStats?.r.stdev ?? null,
+    gStdev: sm.channelStats?.g.stdev ?? null,
+    bStdev: sm.channelStats?.b.stdev ?? null,
+    luminanceEntropy: sm.luminanceEntropy ?? null,
+    laplacianVariance: sm.laplacianVariance ?? null,
+    edgeDensity: sm.edgeDensity ?? null,
+    axisAlignedEdgeRatio: sm.axisAlignedEdgeRatio ?? null,
+    flatBlockRatio: sm.flatBlockRatio ?? null,
+    quantizedColorCount: sm.quantizedColorCount ?? null,
+    anomalyCount:
+      norm.anomalyDetection?.status === "completed" ? norm.anomalyDetection.anomalyCount : null,
+    highFreqEnergyRatio: sm.spectralMetrics?.highFreqEnergyRatio ?? null,
+    spectralRollOff: sm.spectralMetrics?.spectralRollOff ?? null,
+    azimuthalPeakRatio: sm.spectralMetrics?.azimuthalPeakRatio ?? null,
+    residualVariance: sm.noiseResidualMetrics?.residualVariance ?? null,
+    residualKurtosis: sm.noiseResidualMetrics?.residualKurtosis ?? null,
+    hasExif: norm.originalProperties.hasExif ? 1 : 0,
+  };
+}
+
