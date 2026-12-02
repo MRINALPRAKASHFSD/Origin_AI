@@ -294,3 +294,45 @@ export function computeFrequencySpectrum2dCpu(
     }
   }
 
+  return {
+    status: "measured",
+    method,
+    patchSize,
+    highFreqEnergyRatio,
+    spectralRollOff: rollOff,
+    azimuthalPeakRatio,
+    radialBandEnergies,
+    totalAcEnergy: roundTo(Math.log1p(totalAcPower), 4),
+    backendId: "cpu-ts-v1",
+  };
+}
+
+/**
+ * Computes an SRM-inspired 3x3 2nd-order high-pass spatial noise residual:
+ * K = [-1, 2, -1; 2, -4, 2; -1, 2, -1] / 4
+ * Measures residual variance and excess kurtosis without claiming camera PRNU origin.
+ */
+export function computeNoiseResidualCpu(
+  luminance: Float64Array,
+  width: number,
+  height: number,
+): NoiseResidualResult {
+  const method = "3x3 SRM-style 2nd-order high-pass residual kernel (variance & excess kurtosis)";
+  if (width < 8 || height < 8 || luminance.length < width * height) {
+    return {
+      status: "insufficient_data",
+      method,
+      residualVariance: null,
+      residualStdDev: null,
+      residualMeanAbs: null,
+      residualKurtosis: null,
+      backendId: "cpu-ts-v1",
+    };
+  }
+
+  const count = (width - 2) * (height - 2);
+  const residuals = new Float64Array(count);
+  let idxOut = 0;
+  let sum = 0;
+  let sumAbs = 0;
+
