@@ -33,3 +33,34 @@ async function main() {
     ? ["none", "jpeg_q75", "jpeg_q50", "resize_50pct", "crop_center"]
     : ["none"];
 
+  const artifact = await runForensicExperiment({
+    manifestPath,
+    workspaceRoot: process.cwd(),
+    includeTransforms: transforms,
+    useRemoteGpuIfConfigured: hasFlag("--gpu"),
+  });
+
+  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+  fs.writeFileSync(outputPath, JSON.stringify(artifact, null, 2) + "\n", "utf8");
+
+  console.log(`Experiment ${artifact.experimentId} completed.`);
+  console.log(
+    `Dataset: ${artifact.datasetId}@${artifact.datasetVersion} (${artifact.datasetSummary.totalEvaluated} evaluated, ${artifact.datasetSummary.corruptOrErroredCount} corrupt/decode-errors)`,
+  );
+  console.log(`Status: ${artifact.stratifiedReport.overall.statusSummary}`);
+  console.log(`Calibration: ${artifact.stratifiedReport.calibration.reason}`);
+  console.log(`Saved JSON artifact -> ${outputPath}`);
+
+  if (comparePath) {
+    const baselineRaw = JSON.parse(
+      fs.readFileSync(path.resolve(process.cwd(), comparePath), "utf8"),
+    ) as ExperimentRunArtifact;
+    const diff = compareExperiments(baselineRaw, artifact);
+    console.log(`Comparison summary: ${diff.summary}`);
+  }
+}
+
+main().catch((err) => {
+  console.error("Benchmark run failed:", err);
+  process.exit(1);
+});
