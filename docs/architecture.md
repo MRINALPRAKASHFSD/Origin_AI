@@ -1,32 +1,33 @@
 # System Architecture
 
-Origin AI is an AI text detection and provenance platform. It combines edge server-side rendering with server-isolated streaming inference to provide passage analysis without exposing API keys or infrastructure secrets to client browsers.
+Origin AI combines TanStack Start server rendering, server-isolated model calls, deterministic pixel analysis, and private object storage to analyze text and image inputs without exposing API keys or database credentials to browsers.
 
 ## Architecture Diagram
 
 ```
 +------------------------------------------------------------------------+
 |                             Client Browser                             |
-|  - React 19 / TanStack Router                                          |
-|  - Radix UI Component Library                                          |
-|  - Browser Guest Token (Random 256-bit entropy stored in localStorage) |
+|  - React 19 / TanStack Router (/analyze, /scans/$id, /evaluation)      |
+|  - Radix UI + Tailwind CSS v4                                          |
+|  - Browser Guest Token (256-bit localStorage token)                    |
 +------------------------------------+-----------------------------------+
                                      |
-                         HTTPS / SSE | Server Functions (RPC)
+                   HTTPS / SSE / FormData | Server Functions (RPC)
                                      v
 +------------------------------------------------------------------------+
 |                       TanStack Start / Nitro Edge                      |
 |  - Cloudflare Workers / Node Runtime                                   |
-|  - Request IP Hashing (SHA-256 for quota tracking)                     |
-|  - Guest Token Hashing (SHA-256 salt + token)                          |
+|  - SHA-256 IP Hashing & Salted Guest Token Hashing                     |
+|  - Binary Header/Tail Validation + Sharp Image Normalization           |
+|  - CPU Forensic Compute (2D Radix-2 FFT + 3x3 SRM High-Pass Residual)  |
 +------------------+----------------------------------+------------------+
                    |                                  |
                    v                                  v
 +------------------------------------+   +-------------------------------+
 |         AI Gateway Engine          |   |       Supabase Database       |
-|  - Streaming Responses API         |   |  - scans table                |
-|  - Chunk parser & validation       |   |  - scan_quota_claims table    |
-|  - Likelihood & Signal Aggregator  |   |  - assets table               |
+|  - Text Responses SSE Stream       |   |  - scans table                |
+|  - Vision Chat Completions (JSON)  |   |  - scan_quota_claims table    |
+|  - Signal Applicability Filter     |   |  - file_assets table          |
 +------------------------------------+   +---------------+---------------+
                                                          |
                                                          v
@@ -38,47 +39,26 @@ Origin AI is an AI text detection and provenance platform. It combines edge serv
                                          +-------------------------------+
 ```
 
-## Core Architectural Pillars
+## Core Architecture
 
-### 1. Edge Server-Side Rendering
+### 1. Server Rendering and Routing
 
-The frontend runs on TanStack Start powered by Nitro. This architecture supports:
+TanStack Start and Nitro power client hydration, server-side rendering, and type-safe RPC calls across `/`, `/analyze`, `/history`, `/scans/$id`, and the internal `/evaluation` research route.
 
-- Full server-side rendering for search indexability and instant page loads.
-- Client-side navigation via TanStack Router with type-safe routing.
-- Direct invocation of server functions through type-safe RPC boundaries.
+### 2. Text and Image Inference Pipelines
 
-### 2. Server-Isolated AI Gateway Streaming
+- **Text Analysis (`analyzeText`)**: Streams tokens from the AI Gateway Responses API, parses JSON chunks with Zod, highlights passages, and persists results before returning.
+- **Image Analysis (`analyzeImage`)**: Validates file extensions, magic bytes, trailer bytes, and pixel bounds (`<= 40 MP`, `<= 10 MB`), normalizes color space to sRGB with Sharp, computes structural, 2D-FFT spectral, and SRM noise-residual features on CPU (`src/lib/forensic-compute.ts`), detects content modality (`src/lib/image-metrics.ts`), queries the multimodal gateway with OTPM token bounds, and filters inapplicable signals before persistence.
+- **Report Export**: Builds structured Markdown reports and real binary PDF documents (`pdf-lib`) containing file metadata, measured metrics, unmeasured exclusions (PRNU/HSM), all 40 security controls, and all 14 negative test boundaries.
 
-All text analysis requests execute through the `analyzeText` server function:
+### 3. Benchmark Governance and Optional GPU Backend
 
-- Client browsers never hold AI Gateway API credentials.
-- Input text is streamed directly to the AI Gateway Responses API.
-- SSE responses are parsed, validated using Zod schemas, and structured into:
-  - Overall AI likelihood score (0 to 100).
-  - Confidence rating (high, moderate, low).
-  - Categorized passage segments with individual reasoning.
-  - Multi-dimensional signal markers (perplexity, burstiness, syntax uniformity).
-- Completed scans are persisted to PostgreSQL before the response completes.
+- `src/lib/benchmark-dataset.ts` validates JSON manifests with strict SHA-256 checks and blocks verified ground-truth flags on `unknown` labels.
+- `src/lib/image-benchmark.ts` calculates confusion matrices, ROC-AUC, PR-AUC, stratified breakdowns, Pearson feature collinearity warnings (`|r| >= 0.85`), and sample-gated calibration audits (`>= 50` binary samples, `>= 20` per class).
+- `src/lib/forensic-compute.ts` runs all frequency and noise-residual transforms on CPU by default and reads `FORENSIC_GPU_SERVICE_URL` when a remote CUDA service is available.
 
-### 3. Identity and Authorization Model
+### 4. Identity, Quotas, and Ephemeral Storage
 
-Origin AI supports both authenticated users and anonymous guest visitors:
-
-- **Authenticated Users**: Access scans linked directly to their Supabase `user_id`.
-- **Guest Visitors**: A random 256-bit token is generated on the client and stored in localStorage.
-- The server computes `SHA-256('guest:' + guestToken)` and stores only the hash in `guest_token_hash`.
-- Raw guest tokens are never stored in the database.
-- Direct table access is blocked; all queries run through the administrative server client after explicit ownership checks.
-
-### 4. Abuse Prevention and Quota Enforcement
-
-- Quotas are calculated server-side in `src/lib/scans.server.ts`.
-- Guest quotas limit scans by hashing the client IP address (`ip_hash`) and checking the 24-hour sliding window in `scan_quota_claims`.
-- Authenticated accounts receive tier-based scan allocations tracked by `user_id`.
-
-### 5. Ephemeral Asset Storage
-
-- Uploaded files are placed in the private `origin-assets` Supabase Storage bucket.
-- Uploads are recorded in the database with an exact 7-day expiration timestamp.
-- A scheduled cron job calls `cleanupExpiredAssets()` using a server-only credential to prune expired records and object storage binaries.
+- Authenticated accounts resolve via Supabase Auth `user_id`; anonymous sessions use a salted hash `SHA-256('guest:' + guestToken)` stored in `guest_token_hash`.
+- Quotas run server-side in `src/lib/scans.server.ts` using `ip_hash` and `scan_quota_claims`.
+- Uploaded image binaries live in the private `origin-assets` bucket with a 7-day `expires_at` timestamp and automatic cleanup on processing failures.

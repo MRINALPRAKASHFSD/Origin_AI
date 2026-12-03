@@ -6,9 +6,9 @@
 [![React](https://img.shields.io/badge/React-19-blue.svg)](https://react.dev/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Origin AI is an AI text provenance and detection platform built on TanStack Start, Nitro, and React 19. It inspects documents and passages to assess likelihood of AI generation, calculate confidence ratings, and isolate stylistic markers.
+Origin AI is a forensic analysis app for text and images built with TanStack Start, Nitro, and React 19. It inspects submitted passages and uploaded images for signs of synthetic generation, records evidence signals with explicit uncertainty bounds, and exports Markdown and PDF verification reports.
 
-Analysis requests execute entirely within server functions using streaming responses from the AI Gateway. Client applications never hold API credentials, and all operations enforce quota limits and zero-knowledge session authorization.
+All AI Gateway requests, image decoding, storage writes, and database reads happen inside server functions. Client browsers never hold model API keys or Supabase service-role credentials.
 
 ---
 
@@ -24,24 +24,24 @@ Analysis requests execute entirely within server functions using streaming respo
   │  Server Functions (RPC)
   │  SHA-256 IP Hashing & Guest Token Salt
   │  Quota Enforcement & Sliding Window
-  ├──► [ AI Gateway Engine ] ──► Streaming SSE Analysis
+  │  Sharp Normalization + 2D-FFT & SRM Pixel Metrics
+  ├──► [ AI Gateway Engine ] ──► Text Streaming SSE & Vision JSON
   ├──► [ Supabase PostgreSQL ] ──► Scans, Claims, Assets
   └──► [ Private Object Storage ] ──► origin-assets (7-Day TTL)
 ```
 
-Read our complete [Architecture Guide](docs/architecture.md) for details on edge execution, stream parsing, and database transactions.
+Read our [Architecture Guide](docs/architecture.md) for details on edge execution, image metric instrumentation, stream parsing, and database transactions.
 
 ---
 
 ## Features
 
-- **Granular Passage Highlighting**: Highlights individual text segments with color-coded likelihood ratings and reasoning notes.
-- **Multi-Dimensional Metrics**: Breaks down overall scores with confidence ratings and signal indicators such as perplexity and repetition patterns.
-- **Server-Isolated AI Streaming**: Streams inference directly from the AI Gateway Responses API on the server, keeping all keys private.
-- **Zero-Knowledge Guest Authorization**: Lets anonymous users view their own scans without accounts by hashing browser tokens with SHA-256 before database lookup.
-- **Sliding-Window Quotas**: Enforces daily scan limits per IP hash or authenticated user ID to stop abuse.
-- **Automatic Asset Lifecycle**: Stores uploaded files in a private Supabase bucket with a 7-day retention period and scheduled background pruning.
-- **Zero Client Secrets**: All AI Gateway inference and database administrative operations execute strictly server-side.
+- **Text & Passage Analysis**: Streams passage likelihood scores, confidence ratings, and stylistic signal breakdowns through server-side SSE.
+- **Modality-Aware Image Forensics**: Normalizes JPEG, PNG, and WebP images with Sharp, computes RGB channel stats, Shannon entropy, Laplacian variance, 2D Radix-2 FFT spectral ratios, and 3x3 SRM noise residuals, then classifies modality (`photograph`, `digital_illustration`, `vector_graphic`, `screenshot`, `scanned_document`, `mixed_media`) before scoring applicable signals.
+- **Security Matrix & Negative Testing**: Audits 40 security controls and 14 failure-boundary scenarios interactively inside scan reports.
+- **PDF & Markdown Report Export**: Generates multi-page forensic PDF reports using `pdf-lib` alongside plain Markdown verification reports.
+- **Offline Benchmark & `/evaluation` Dashboard**: Validates dataset manifests with SHA-256 checksums, measures ROC-AUC/PR-AUC and feature collinearity (`|r| >= 0.85`), enforces sample-size gates for calibration (`>= 50` binary samples, `>= 20` per class), and runs on CPU by default with an optional `RemoteGpuComputeBackend` hook.
+- **Zero-Knowledge Guest Sessions**: Hashes browser tokens with SHA-256 on the server before querying `scans` or `file_assets`, and enforces daily sliding-window quotas per `ip_hash` or `user_id`.
 
 ---
 
@@ -50,7 +50,7 @@ Read our complete [Architecture Guide](docs/architecture.md) for details on edge
 ### Prerequisites
 
 - Node.js 22+ (or Bun 1.2+)
-- A Supabase project with PostgreSQL
+- A Supabase project with PostgreSQL and a private `origin-assets` storage bucket
 
 ### Installation
 
@@ -74,6 +74,7 @@ Read our complete [Architecture Guide](docs/architecture.md) for details on edge
    ```
 
 4. Start the development server:
+
    ```bash
    npm run dev
    ```
@@ -84,35 +85,41 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Environment Variables
 
-| Variable                        | Scope           | Description                                |
-| ------------------------------- | --------------- | ------------------------------------------ |
-| `VITE_SUPABASE_URL`             | Client & Server | Public Supabase endpoint URL               |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Client & Server | Public Supabase anonymous key              |
-| `VITE_SUPABASE_PROJECT_ID`      | Client & Server | Supabase project identifier                |
-| `SUPABASE_SERVICE_ROLE_KEY`     | Server Only     | Administrative key for server functions    |
-| `AI_GATEWAY_API_KEY`            | Server Only     | Access token for AI Gateway streaming      |
-| `ASSET_CLEANUP_CRON_SECRET`     | Server Only     | Bearer token authorizing asset pruning job |
+| Variable                        | Scope           | Description                                                       |
+| ------------------------------- | --------------- | ----------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`             | Client & Server | Public Supabase endpoint URL                                      |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Client & Server | Public Supabase anonymous key                                     |
+| `VITE_SUPABASE_PROJECT_ID`      | Client & Server | Supabase project identifier                                       |
+| `SUPABASE_SERVICE_ROLE_KEY`     | Server Only     | Administrative key for server functions                           |
+| `AI_GATEWAY_API_KEY`            | Server Only     | Access token for AI Gateway inference                             |
+| `AI_GATEWAY_IMAGE_MODEL`        | Server Only     | Optional vision model override (defaults to `qwen/qwen3.8-27b`)   |
+| `AI_GATEWAY_IMAGE_MAX_TOKENS`   | Server Only     | Optional completion cap override (defaults to `950` on Groq OTPM) |
+| `FORENSIC_GPU_SERVICE_URL`      | Server Only     | Optional remote CUDA inference endpoint; CPU runs when unset      |
+| `ASSET_CLEANUP_CRON_SECRET`     | Server Only     | Bearer token authorizing the asset pruning job                    |
 
 ---
 
 ## Quality and Verification
 
-Run our full verification suite before committing:
+Run local checks before committing:
 
 ```bash
 # Code formatting check
 npm run format
 
-# ESLint analysis
+# ESLint check
 npm run lint
 
-# TypeScript verification
+# TypeScript typecheck
 npx tsc --noEmit
 
 # Vitest test suite
 npm run test
 
-# Production build verification
+# Reproducible image benchmark CLI
+npm run benchmark -- --include-transforms
+
+# Production build check
 npm run build
 ```
 
@@ -122,24 +129,19 @@ npm run build
 
 ```
 Origin_AI/
-├── .cursor/rules/             # Cursor rules for styling and architecture
-├── .github/                   # CI/CD workflows, issue forms, dependabot
-├── docs/                      # In-depth architectural and API guides
-│   ├── architecture.md
-│   ├── api.md
-│   ├── database.md
-│   ├── security.md
-│   └── deployment.md
+├── .github/                   # PR templates, issue forms, dependabot
+├── docs/                      # Architecture, API, database, deployment, security docs
 ├── drizzle/                   # Drizzle ORM schemas and SQL migrations
-├── scripts/                   # Utility and validation scripts
+├── scripts/                   # Benchmark CLI and database utility scripts
+├── test/fixtures/             # Labeled image test fixtures and manifest JSON
 ├── workflows/                 # CI/CD, CodeQL, and release workflow definitions
 ├── src/
-│   ├── components/            # UI components and Radix primitives
+│   ├── components/            # UI components, Radix primitives, Security Matrix
 │   ├── hooks/                 # Custom React hooks
 │   ├── integrations/          # Supabase client adapters
-│   ├── lib/                   # Server functions, AI client, validation
-│   ├── routes/                # TanStack Start file-based routes
-│   └── test/                  # Vitest unit and integration suites
+│   ├── lib/                   # Server functions, image metrics, PDF composer, benchmark runner
+│   ├── routes/                # TanStack Start routes (/analyze, /scans/$id, /evaluation)
+│   └── test/                  # Vitest unit, UI, PDF, and benchmark suites
 └── public/                    # Static assets
 ```
 
@@ -147,13 +149,4 @@ Origin_AI/
 
 ## Contributing
 
-We welcome contributions from the community. Please review our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).
-
-For vulnerability disclosures, see our [Security Policy](SECURITY.md).
-
----
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
-Copyright (c) 2026 MRINAL PRAKASH.
+See our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md).

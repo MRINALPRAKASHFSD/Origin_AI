@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnalyzeRouteImport } from './routes/analyze'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as EvaluationRouteImport } from './routes/evaluation'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as ScansIdRouteImport } from './routes/scans.$id'
 
@@ -30,6 +31,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EvaluationRoute = EvaluationRouteImport.update({
+  id: '/evaluation',
+  path: '/evaluation',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HistoryRoute = HistoryRouteImport.update({
   id: '/history',
   path: '/history',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
+  '/evaluation': typeof EvaluationRoute
   '/history': typeof HistoryRoute
   '/scans/$id': typeof ScansIdRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
+  '/evaluation': typeof EvaluationRoute
   '/history': typeof HistoryRoute
   '/scans/$id': typeof ScansIdRoute
 }
@@ -60,21 +68,31 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/analyze': typeof AnalyzeRoute
   '/auth': typeof AuthRoute
+  '/evaluation': typeof EvaluationRoute
   '/history': typeof HistoryRoute
   '/scans/$id': typeof ScansIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/analyze' | '/auth' | '/history' | '/scans/$id'
+  fullPaths:
+    '/' | '/analyze' | '/auth' | '/evaluation' | '/history' | '/scans/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/analyze' | '/auth' | '/history' | '/scans/$id'
-  id: '__root__' | '/' | '/analyze' | '/auth' | '/history' | '/scans/$id'
+  to: '/' | '/analyze' | '/auth' | '/evaluation' | '/history' | '/scans/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/analyze'
+    | '/auth'
+    | '/evaluation'
+    | '/history'
+    | '/scans/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalyzeRoute: typeof AnalyzeRoute
   AuthRoute: typeof AuthRoute
+  EvaluationRoute: typeof EvaluationRoute
   HistoryRoute: typeof HistoryRoute
   ScansIdRoute: typeof ScansIdRoute
 }
@@ -102,6 +120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/evaluation': {
+      id: '/evaluation'
+      path: '/evaluation'
+      fullPath: '/evaluation'
+      preLoaderRoute: typeof EvaluationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/history': {
       id: '/history'
       path: '/history'
@@ -123,6 +148,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalyzeRoute: AnalyzeRoute,
   AuthRoute: AuthRoute,
+  EvaluationRoute: EvaluationRoute,
   HistoryRoute: HistoryRoute,
   ScansIdRoute: ScansIdRoute,
 }

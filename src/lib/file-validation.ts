@@ -184,44 +184,97 @@ function detectMimeType(bytes: Uint8Array, claimedType: string): string | null {
   return null;
 }
 
-export function validateFilePrefix(input: { bytes: Uint8Array; contentType: string }): {
+export const MIME_EXTENSION_MAP: Record<string, string[]> = {
+  "image/jpeg": [".jpg", ".jpeg", ".jpe", ".jif", ".jfif"],
+  "image/png": [".png"],
+  "image/webp": [".webp"],
+  "application/pdf": [".pdf"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+  "video/webm": [".webm"],
+  "video/mp4": [".mp4"],
+  "video/quicktime": [".mov"],
+  "text/plain": [".txt"],
+};
+
+export function validateFileExtension(filename: string, verifiedMimeType: string): void {
+  const dotIndex = filename.lastIndexOf(".");
+  if (dotIndex === -1) {
+    return;
+  }
+  const ext = filename.slice(dotIndex).toLowerCase();
+  const allowed = MIME_EXTENSION_MAP[verifiedMimeType];
+  if (allowed && !allowed.includes(ext)) {
+    throw new FileValidationError(
+      "extension_mismatch",
+      `File extension "${ext}" does not match its inspected content type (${verifiedMimeType}).`,
+    );
+  }
+}
+
+export function validateFilePrefix(input: {
+  bytes: Uint8Array;
+  contentType: string;
+  filename?: string;
+  enforceMinDimensions?: boolean;
+}): {
   verifiedMimeType: string;
   width?: number;
   height?: number;
 } {
-  if (input.bytes.length === 0 || input.bytes.length > MAX_VALIDATION_PREFIX_BYTES) {
+  if (input.bytes.length === 0) {
     throw new FileValidationError("invalid_prefix", "File could not be inspected safely.");
   }
-  if (!verifySignature(input.bytes, input.contentType)) {
+  const bytes =
+    input.bytes.length > MAX_VALIDATION_PREFIX_BYTES
+      ? input.bytes.slice(0, MAX_VALIDATION_PREFIX_BYTES)
+      : input.bytes;
+  if (!verifySignature(bytes, input.contentType)) {
     throw new FileValidationError(
       "signature_mismatch",
       "File content does not match its declared type.",
     );
   }
-  const verifiedMimeType = detectMimeType(input.bytes, input.contentType);
+  const verifiedMimeType = detectMimeType(bytes, input.contentType);
   if (verifiedMimeType !== input.contentType)
     throw new FileValidationError(
       "mime_mismatch",
       "File content does not match its declared type.",
     );
-  const dimensions = imageDimensions(input.bytes, input.contentType);
+
+  if (input.filename) {
+    validateFileExtension(input.filename, verifiedMimeType);
+  }
+
+  const dimensions =
+    imageDimensions(bytes, input.contentType) ?? imageDimensions(input.bytes, input.contentType);
   if (input.contentType.startsWith("image/") && !dimensions)
     throw new FileValidationError(
       "truncated_or_unsupported_image",
       "Image could not be safely inspected.",
     );
-  if (
-    dimensions &&
-    (dimensions.width <= 0 ||
-      dimensions.height <= 0 ||
+  if (dimensions) {
+    if (dimensions.width <= 0 || dimensions.height <= 0) {
+      throw new FileValidationError(
+        "image_dimensions_invalid",
+        "Image dimensions must be greater than zero.",
+      );
+    }
+    if (input.enforceMinDimensions && (dimensions.width < 16 || dimensions.height < 16)) {
+      throw new FileValidationError(
+        "min_dimensions_failed",
+        "Image dimensions are too small (minimum 16×16 pixels).",
+      );
+    }
+    if (
       dimensions.width > 10_000 ||
       dimensions.height > 10_000 ||
-      dimensions.width * dimensions.height > 40_000_000)
-  ) {
-    throw new FileValidationError(
-      "image_dimensions_exceeded",
-      "Image dimensions exceed the permitted limits.",
-    );
+      dimensions.width * dimensions.height > 40_000_000
+    ) {
+      throw new FileValidationError(
+        "image_dimensions_exceeded",
+        "Image dimensions exceed the permitted limits (maximum 10,000×10,000 or 40 Megapixels).",
+      );
+    }
   }
   return { verifiedMimeType, ...(dimensions ?? {}) };
 }
@@ -236,9 +289,7 @@ export function validateFileTail(input: {
   }
   if (
     input.contentType === "image/png" &&
-    !Array.from(input.bytes.slice(-12, -4)).every(
-      (value, index) => value === [0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82][index],
-    )
+    !containsSignature(input.bytes, [0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82])
   ) {
     throw new FileValidationError("truncated_png", "PNG file is incomplete.");
   }

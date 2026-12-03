@@ -1,0 +1,3079 @@
+{
+  "experimentId": "exp-origin-ai-repo-micro-corpus-2026-12-02T07-35-05",
+  "executedAt": "2026-12-02T07:35:05.444Z",
+  "datasetId": "origin-ai-repo-micro-corpus",
+  "datasetVersion": "1.0.0",
+  "modelVersion": "pixel-heuristic-baseline-v3.0.0",
+  "metricEngineVersion": "3.0.0",
+  "computeBackendId": "cpu-ts-v1",
+  "experimentalWarning": "EXPERIMENTAL RESEARCH BENCHMARK — Do NOT represent these offline corpus metrics as production classification accuracy.",
+  "config": {
+    "evaluationMode": "pixel_baseline",
+    "includeTransforms": ["none", "jpeg_q75", "jpeg_q50", "resize_50pct", "crop_center"],
+    "useRemoteGpuIfConfigured": false,
+    "abstentionBand": [40, 60]
+  },
+  "datasetSummary": {
+    "totalEvaluated": 16,
+    "baseSampleCount": 4,
+    "corruptOrErroredCount": 1,
+    "classDistribution": {
+      "ai": 5,
+      "human": 5,
+      "edited": 5,
+      "unknown": 1
+    },
+    "limitations": [
+      "Contains only 4 base assets (3 decodable + 1 intentionally malformed failure-boundary PNG); statistically insufficient for training or calibrating production detectors.",
+      "Does not represent diverse camera sensors, multiple diffusion model families, or web-scale compression distributions.",
+      "Transformation variants generated deterministically from these base fixtures remain correlated with the 3 base source images.",
+      "Offline pixel baseline evaluates deterministic structural/spectral/noise features only; scalar pixel statistics alone abstain ('inconclusive') rather than claiming decisive AI authorship.",
+      "Probability calibration not justified: requires >= 50 binary samples and >= 20 per class (observed: 10 total, 5 AI, 5 Human). Scores must remain labeled uncalibrated."
+    ]
+  },
+  "stratifiedReport": {
+    "overall": {
+      "totalEvaluated": 16,
+      "decisiveEvaluated": 0,
+      "accuracy": null,
+      "precision": null,
+      "recall": null,
+      "f1Score": null,
+      "falsePositiveRate": null,
+      "falseNegativeRate": null,
+      "abstentionRate": 1,
+      "averageConfidence": 0.35,
+      "confusionMatrix": {
+        "tp": 0,
+        "fp": 0,
+        "tn": 0,
+        "fn": 0,
+        "inconclusive": 16,
+        "editedCount": 0
+      },
+      "scoreDistributionByClass": {
+        "ai": {
+          "count": 5,
+          "meanScore": 50,
+          "minScore": 50,
+          "maxScore": 50
+        },
+        "human": {
+          "count": 5,
+          "meanScore": 50,
+          "minScore": 50,
+          "maxScore": 50
+        },
+        "edited": {
+          "count": 5,
+          "meanScore": 50,
+          "minScore": 50,
+          "maxScore": 50
+        },
+        "unknown": {
+          "count": 1,
+          "meanScore": 50,
+          "minScore": 50,
+          "maxScore": 50
+        }
+      },
+      "benchmarkStatus": "MEASURED",
+      "statusSummary": "Measured across 16 benchmark samples (0 decisive, 16 abstentions). Accuracy: N/A, F1: N/A."
+    },
+    "curves": {
+      "positiveCount": 5,
+      "negativeCount": 5,
+      "rocAuc": 0.5,
+      "prAuc": 0.75,
+      "rocCurve": [
+        {
+          "threshold": 101,
+          "tpr": 0,
+          "fpr": 0,
+          "tp": 0,
+          "fp": 0,
+          "tn": 5,
+          "fn": 5
+        },
+        {
+          "threshold": 50,
+          "tpr": 1,
+          "fpr": 1,
+          "tp": 5,
+          "fp": 5,
+          "tn": 0,
+          "fn": 0
+        },
+        {
+          "threshold": -1,
+          "tpr": 1,
+          "fpr": 1,
+          "tp": 5,
+          "fp": 5,
+          "tn": 0,
+          "fn": 0
+        }
+      ],
+      "prCurve": [
+        {
+          "threshold": 101,
+          "precision": 1,
+          "recall": 0
+        },
+        {
+          "threshold": 50,
+          "precision": 0.5,
+          "recall": 1
+        },
+        {
+          "threshold": -1,
+          "precision": 0.5,
+          "recall": 1
+        }
+      ],
+      "note": "Small sample count limits statistical reliability of ROC/PR curves."
+    },
+    "calibration": {
+      "calibrationSupported": false,
+      "sampleCount": 10,
+      "positiveCount": 5,
+      "negativeCount": 5,
+      "brierScore": 0.25,
+      "expectedCalibrationError": 0,
+      "recommendedMethod": "none_insufficient_data",
+      "bins": [
+        {
+          "binLabel": "0-20%",
+          "rangeMin": 0,
+          "rangeMax": 0.2,
+          "count": 0,
+          "meanPredictedProb": 0,
+          "empiricalAiRate": 0
+        },
+        {
+          "binLabel": "20-40%",
+          "rangeMin": 0.2,
+          "rangeMax": 0.4,
+          "count": 0,
+          "meanPredictedProb": 0,
+          "empiricalAiRate": 0
+        },
+        {
+          "binLabel": "40-60%",
+          "rangeMin": 0.4,
+          "rangeMax": 0.6,
+          "count": 10,
+          "meanPredictedProb": 0.5,
+          "empiricalAiRate": 0.5
+        },
+        {
+          "binLabel": "60-80%",
+          "rangeMin": 0.6,
+          "rangeMax": 0.8,
+          "count": 0,
+          "meanPredictedProb": 0,
+          "empiricalAiRate": 0
+        },
+        {
+          "binLabel": "80-100%",
+          "rangeMin": 0.8,
+          "rangeMax": 1,
+          "count": 0,
+          "meanPredictedProb": 0,
+          "empiricalAiRate": 0
+        }
+      ],
+      "reason": "Probability calibration not justified: requires >= 50 binary samples and >= 20 per class (observed: 10 total, 5 AI, 5 Human). Scores must remain labeled uncalibrated."
+    },
+    "classDistribution": {
+      "ai": 5,
+      "human": 5,
+      "edited": 5,
+      "unknown": 1
+    },
+    "byCategory": [
+      {
+        "sliceKey": "ai",
+        "sampleCount": 5,
+        "classDistribution": {
+          "ai": 5,
+          "human": 0,
+          "edited": 0,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 5,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 5,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 5 benchmark samples (0 decisive, 5 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 5,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      },
+      {
+        "sliceKey": "human",
+        "sampleCount": 5,
+        "classDistribution": {
+          "ai": 0,
+          "human": 5,
+          "edited": 0,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 5,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 5,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "human": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 5 benchmark samples (0 decisive, 5 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 5,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      },
+      {
+        "sliceKey": "edited",
+        "sampleCount": 5,
+        "classDistribution": {
+          "ai": 0,
+          "human": 0,
+          "edited": 5,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 5,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 5,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 5 benchmark samples (0 decisive, 5 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      },
+      {
+        "sliceKey": "unknown",
+        "sampleCount": 1,
+        "classDistribution": {
+          "ai": 0,
+          "human": 0,
+          "edited": 0,
+          "unknown": 1
+        },
+        "metrics": {
+          "totalEvaluated": 1,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 1,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "unknown": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 1 benchmark samples (0 decisive, 1 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      }
+    ],
+    "byFormat": [
+      {
+        "sliceKey": "PNG",
+        "sampleCount": 9,
+        "classDistribution": {
+          "ai": 3,
+          "human": 2,
+          "edited": 3,
+          "unknown": 1
+        },
+        "metrics": {
+          "totalEvaluated": 9,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 9,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 3,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 2,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 3,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 9 benchmark samples (0 decisive, 9 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 3,
+          "negativeCount": 2,
+          "rocAuc": 0.5,
+          "prAuc": 0.8,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 2,
+              "fn": 3
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 3,
+              "fp": 2,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 3,
+              "fp": 2,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.6,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.6,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "JPEG",
+        "sampleCount": 7,
+        "classDistribution": {
+          "ai": 2,
+          "human": 3,
+          "edited": 2,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 7,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 7,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 2,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 3,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 2,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 7 benchmark samples (0 decisive, 7 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 2,
+          "negativeCount": 3,
+          "rocAuc": 0.5,
+          "prAuc": 0.7,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 3,
+              "fn": 2
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 2,
+              "fp": 3,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 2,
+              "fp": 3,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.4,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.4,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      }
+    ],
+    "byTransformation": [
+      {
+        "sliceKey": "none",
+        "sampleCount": 4,
+        "classDistribution": {
+          "ai": 1,
+          "human": 1,
+          "edited": 1,
+          "unknown": 1
+        },
+        "metrics": {
+          "totalEvaluated": 4,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 4,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 4 benchmark samples (0 decisive, 4 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 1,
+          "negativeCount": 1,
+          "rocAuc": 0.5,
+          "prAuc": 0.75,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 1,
+              "fn": 1
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.5,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.5,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "jpeg_q75",
+        "sampleCount": 3,
+        "classDistribution": {
+          "ai": 1,
+          "human": 1,
+          "edited": 1,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 3,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 3,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 3 benchmark samples (0 decisive, 3 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 1,
+          "negativeCount": 1,
+          "rocAuc": 0.5,
+          "prAuc": 0.75,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 1,
+              "fn": 1
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.5,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.5,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "jpeg_q50",
+        "sampleCount": 3,
+        "classDistribution": {
+          "ai": 1,
+          "human": 1,
+          "edited": 1,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 3,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 3,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 3 benchmark samples (0 decisive, 3 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 1,
+          "negativeCount": 1,
+          "rocAuc": 0.5,
+          "prAuc": 0.75,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 1,
+              "fn": 1
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.5,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.5,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "resize_50pct",
+        "sampleCount": 3,
+        "classDistribution": {
+          "ai": 1,
+          "human": 1,
+          "edited": 1,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 3,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 3,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 3 benchmark samples (0 decisive, 3 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 1,
+          "negativeCount": 1,
+          "rocAuc": 0.5,
+          "prAuc": 0.75,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 1,
+              "fn": 1
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.5,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.5,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "crop_center",
+        "sampleCount": 3,
+        "classDistribution": {
+          "ai": 1,
+          "human": 1,
+          "edited": 1,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 3,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 3,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 3 benchmark samples (0 decisive, 3 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 1,
+          "negativeCount": 1,
+          "rocAuc": 0.5,
+          "prAuc": 0.75,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 1,
+              "fn": 1
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 1,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.5,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.5,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      }
+    ],
+    "byModality": [
+      {
+        "sliceKey": "mixed_media",
+        "sampleCount": 6,
+        "classDistribution": {
+          "ai": 4,
+          "human": 0,
+          "edited": 2,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 6,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 6,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 4,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 2,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 6 benchmark samples (0 decisive, 6 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 4,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      },
+      {
+        "sliceKey": "photograph",
+        "sampleCount": 6,
+        "classDistribution": {
+          "ai": 1,
+          "human": 5,
+          "edited": 0,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 6,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 6,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 6 benchmark samples (0 decisive, 6 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 1,
+          "negativeCount": 5,
+          "rocAuc": 0.5,
+          "prAuc": 0.5834,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 5,
+              "fn": 1
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 5,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 1,
+              "fp": 5,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.1667,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.1667,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "vector_graphic",
+        "sampleCount": 3,
+        "classDistribution": {
+          "ai": 0,
+          "human": 0,
+          "edited": 3,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 3,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 3,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 3,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 3 benchmark samples (0 decisive, 3 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      },
+      {
+        "sliceKey": "unknown",
+        "sampleCount": 1,
+        "classDistribution": {
+          "ai": 0,
+          "human": 0,
+          "edited": 0,
+          "unknown": 1
+        },
+        "metrics": {
+          "totalEvaluated": 1,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 1,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "unknown": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 1 benchmark samples (0 decisive, 1 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      }
+    ],
+    "bySplit": [
+      {
+        "sliceKey": "dev",
+        "sampleCount": 10,
+        "classDistribution": {
+          "ai": 5,
+          "human": 5,
+          "edited": 0,
+          "unknown": 0
+        },
+        "metrics": {
+          "totalEvaluated": 10,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 10,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "human": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "edited": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "unknown": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 10 benchmark samples (0 decisive, 10 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 5,
+          "negativeCount": 5,
+          "rocAuc": 0.5,
+          "prAuc": 0.75,
+          "rocCurve": [
+            {
+              "threshold": 101,
+              "tpr": 0,
+              "fpr": 0,
+              "tp": 0,
+              "fp": 0,
+              "tn": 5,
+              "fn": 5
+            },
+            {
+              "threshold": 50,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 5,
+              "fp": 5,
+              "tn": 0,
+              "fn": 0
+            },
+            {
+              "threshold": -1,
+              "tpr": 1,
+              "fpr": 1,
+              "tp": 5,
+              "fp": 5,
+              "tn": 0,
+              "fn": 0
+            }
+          ],
+          "prCurve": [
+            {
+              "threshold": 101,
+              "precision": 1,
+              "recall": 0
+            },
+            {
+              "threshold": 50,
+              "precision": 0.5,
+              "recall": 1
+            },
+            {
+              "threshold": -1,
+              "precision": 0.5,
+              "recall": 1
+            }
+          ],
+          "note": "Small sample count limits statistical reliability of ROC/PR curves."
+        }
+      },
+      {
+        "sliceKey": "validation",
+        "sampleCount": 6,
+        "classDistribution": {
+          "ai": 0,
+          "human": 0,
+          "edited": 5,
+          "unknown": 1
+        },
+        "metrics": {
+          "totalEvaluated": 6,
+          "decisiveEvaluated": 0,
+          "accuracy": null,
+          "precision": null,
+          "recall": null,
+          "f1Score": null,
+          "falsePositiveRate": null,
+          "falseNegativeRate": null,
+          "abstentionRate": 1,
+          "averageConfidence": 0.35,
+          "confusionMatrix": {
+            "tp": 0,
+            "fp": 0,
+            "tn": 0,
+            "fn": 0,
+            "inconclusive": 6,
+            "editedCount": 0
+          },
+          "scoreDistributionByClass": {
+            "ai": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "human": {
+              "count": 0,
+              "meanScore": 0,
+              "minScore": 0,
+              "maxScore": 0
+            },
+            "edited": {
+              "count": 5,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            },
+            "unknown": {
+              "count": 1,
+              "meanScore": 50,
+              "minScore": 50,
+              "maxScore": 50
+            }
+          },
+          "benchmarkStatus": "MEASURED",
+          "statusSummary": "Measured across 6 benchmark samples (0 decisive, 6 abstentions). Accuracy: N/A, F1: N/A."
+        },
+        "curves": {
+          "positiveCount": 0,
+          "negativeCount": 0,
+          "rocAuc": null,
+          "prAuc": null,
+          "rocCurve": [],
+          "prCurve": [],
+          "note": "ROC-AUC and PR-AUC require at least one labeled AI positive and one labeled Human negative sample."
+        }
+      }
+    ],
+    "failureCases": [
+      {
+        "id": "repo-ai-event-poster",
+        "filename": "event_poster.png",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "none",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-ai-event-poster__jpeg_q75",
+        "filename": "repo-ai-event-poster_jpeg_q75.jpeg",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q75",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-ai-event-poster__jpeg_q50",
+        "filename": "repo-ai-event-poster_jpeg_q50.jpeg",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q50",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-ai-event-poster__resize_50pct",
+        "filename": "repo-ai-event-poster_resize_50pct.png",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "resize_50pct",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-ai-event-poster__crop_center",
+        "filename": "repo-ai-event-poster_crop_center.png",
+        "groundTruth": "ai",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "crop_center",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait",
+        "filename": "real_portrait.jpg",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "none",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait__jpeg_q75",
+        "filename": "repo-human-real-portrait_jpeg_q75.jpeg",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q75",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait__jpeg_q50",
+        "filename": "repo-human-real-portrait_jpeg_q50.jpeg",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q50",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait__resize_50pct",
+        "filename": "repo-human-real-portrait_resize_50pct.png",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "resize_50pct",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-human-real-portrait__crop_center",
+        "filename": "repo-human-real-portrait_crop_center.png",
+        "groundTruth": "human",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "crop_center",
+        "modality": "photograph",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert",
+        "filename": "leetcode_cert.png",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "none",
+        "modality": "vector_graphic",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert__jpeg_q75",
+        "filename": "repo-edited-leetcode-cert_jpeg_q75.jpeg",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q75",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert__jpeg_q50",
+        "filename": "repo-edited-leetcode-cert_jpeg_q50.jpeg",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "JPEG",
+        "transformation": "jpeg_q50",
+        "modality": "mixed_media",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert__resize_50pct",
+        "filename": "repo-edited-leetcode-cert_resize_50pct.png",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "resize_50pct",
+        "modality": "vector_graphic",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-edited-leetcode-cert__crop_center",
+        "filename": "repo-edited-leetcode-cert_crop_center.png",
+        "groundTruth": "edited",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "crop_center",
+        "modality": "vector_graphic",
+        "category": "abstention",
+        "detail": "Detector abstained with verdict=inconclusive (index=50/100)."
+      },
+      {
+        "id": "repo-corrupt-camera-photo",
+        "filename": "camera_photo.png",
+        "groundTruth": "unknown",
+        "predictedVerdict": "inconclusive",
+        "aiLikelihood": 50,
+        "format": "PNG",
+        "transformation": "none",
+        "modality": "unknown",
+        "category": "decode_failure",
+        "detail": "The uploaded image could not be decoded. Please upload a valid image file."
+      }
+    ]
+  },
+  "featureAudit": {
+    "evaluatedFeatures": [
+      {
+        "feature": "rMean",
+        "validSampleCount": 10,
+        "aiMean": 44.456,
+        "aiStdDev": 10.903,
+        "humanMean": 86.872,
+        "humanStdDev": 1.184,
+        "fisherDiscriminantRatio": 3.867,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "gMean",
+        "validSampleCount": 10,
+        "aiMean": 59.964,
+        "aiStdDev": 10.693,
+        "humanMean": 82.462,
+        "humanStdDev": 4.836,
+        "fisherDiscriminantRatio": 1.917,
+        "singleFeatureRocAuc": 0.96,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "bMean",
+        "validSampleCount": 10,
+        "aiMean": 86.38,
+        "aiStdDev": 11.86,
+        "humanMean": 72.614,
+        "humanStdDev": 7.927,
+        "fisherDiscriminantRatio": 0.965,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "rStdev",
+        "validSampleCount": 10,
+        "aiMean": 70.75,
+        "aiStdDev": 7.001,
+        "humanMean": 72.222,
+        "humanStdDev": 2.841,
+        "fisherDiscriminantRatio": 0.195,
+        "singleFeatureRocAuc": 0.64,
+        "utilityAssessment": "weak_or_redundant",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "gStdev",
+        "validSampleCount": 10,
+        "aiMean": 64.846,
+        "aiStdDev": 4.814,
+        "humanMean": 65.156,
+        "humanStdDev": 6.043,
+        "fisherDiscriminantRatio": 0.04,
+        "singleFeatureRocAuc": 0.64,
+        "utilityAssessment": "weak_or_redundant",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "bStdev",
+        "validSampleCount": 10,
+        "aiMean": 68.122,
+        "aiStdDev": 2.614,
+        "humanMean": 62.602,
+        "humanStdDev": 7.671,
+        "fisherDiscriminantRatio": 0.681,
+        "singleFeatureRocAuc": 0.84,
+        "utilityAssessment": "weak_or_redundant",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "luminanceEntropy",
+        "validSampleCount": 10,
+        "aiMean": 7.045,
+        "aiStdDev": 0.254,
+        "humanMean": 7.551,
+        "humanStdDev": 0.041,
+        "fisherDiscriminantRatio": 1.966,
+        "singleFeatureRocAuc": 0.96,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "laplacianVariance",
+        "validSampleCount": 10,
+        "aiMean": 4415.736,
+        "aiStdDev": 559.755,
+        "humanMean": 190.824,
+        "humanStdDev": 16.294,
+        "fisherDiscriminantRatio": 7.545,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "edgeDensity",
+        "validSampleCount": 10,
+        "aiMean": 0.208,
+        "aiStdDev": 0.011,
+        "humanMean": 0.066,
+        "humanStdDev": 0.016,
+        "fisherDiscriminantRatio": 7.248,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "axisAlignedEdgeRatio",
+        "validSampleCount": 10,
+        "aiMean": 0.327,
+        "aiStdDev": 0.014,
+        "humanMean": 0.29,
+        "humanStdDev": 0.029,
+        "fisherDiscriminantRatio": 1.14,
+        "singleFeatureRocAuc": 0.84,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "flatBlockRatio",
+        "validSampleCount": 10,
+        "aiMean": 0.139,
+        "aiStdDev": 0.022,
+        "humanMean": 0.051,
+        "humanStdDev": 0.027,
+        "fisherDiscriminantRatio": 2.543,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "quantizedColorCount",
+        "validSampleCount": 10,
+        "aiMean": 1129.6,
+        "aiStdDev": 62.937,
+        "humanMean": 396,
+        "humanStdDev": 15.323,
+        "fisherDiscriminantRatio": 11.325,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "anomalyCount",
+        "validSampleCount": 10,
+        "aiMean": 0,
+        "aiStdDev": 0,
+        "humanMean": 0.2,
+        "humanStdDev": 0.4,
+        "fisherDiscriminantRatio": 0.5,
+        "singleFeatureRocAuc": 0.6,
+        "utilityAssessment": "weak_or_redundant",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "highFreqEnergyRatio",
+        "validSampleCount": 10,
+        "aiMean": 0.238,
+        "aiStdDev": 0.016,
+        "humanMean": 0.079,
+        "humanStdDev": 0.022,
+        "fisherDiscriminantRatio": 5.935,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "spectralRollOff",
+        "validSampleCount": 10,
+        "aiMean": 0.8,
+        "aiStdDev": 0.061,
+        "humanMean": 0.45,
+        "humanStdDev": 0.1,
+        "fisherDiscriminantRatio": 2.985,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "azimuthalPeakRatio",
+        "validSampleCount": 10,
+        "aiMean": 6.052,
+        "aiStdDev": 0.206,
+        "humanMean": 6.856,
+        "humanStdDev": 0.243,
+        "fisherDiscriminantRatio": 2.526,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "residualVariance",
+        "validSampleCount": 10,
+        "aiMean": 208.028,
+        "aiStdDev": 38.136,
+        "humanMean": 8.6,
+        "humanStdDev": 1.978,
+        "fisherDiscriminantRatio": 5.222,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "residualKurtosis",
+        "validSampleCount": 10,
+        "aiMean": 24.897,
+        "aiStdDev": 0.086,
+        "humanMean": 12.82,
+        "humanStdDev": 4.468,
+        "fisherDiscriminantRatio": 2.702,
+        "singleFeatureRocAuc": 1,
+        "utilityAssessment": "promising_signal",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      },
+      {
+        "feature": "hasExif",
+        "validSampleCount": 10,
+        "aiMean": 0,
+        "aiStdDev": 0,
+        "humanMean": 0,
+        "humanStdDev": 0,
+        "fisherDiscriminantRatio": 0,
+        "singleFeatureRocAuc": 0.5,
+        "utilityAssessment": "weak_or_redundant",
+        "limitations": "Single scalar feature reflects modality/scene variance and must not be used standalone."
+      }
+    ],
+    "correlatedPairs": [
+      {
+        "featureA": "rMean",
+        "featureB": "gMean",
+        "pearsonR": 0.861,
+        "redundant": true
+      },
+      {
+        "featureA": "rMean",
+        "featureB": "highFreqEnergyRatio",
+        "pearsonR": -0.943,
+        "redundant": true
+      },
+      {
+        "featureA": "rMean",
+        "featureB": "spectralRollOff",
+        "pearsonR": -0.9,
+        "redundant": true
+      },
+      {
+        "featureA": "rMean",
+        "featureB": "azimuthalPeakRatio",
+        "pearsonR": 0.921,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "rStdev",
+        "pearsonR": 0.873,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "gStdev",
+        "pearsonR": 0.854,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "luminanceEntropy",
+        "pearsonR": 0.927,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "highFreqEnergyRatio",
+        "pearsonR": -0.879,
+        "redundant": true
+      },
+      {
+        "featureA": "gMean",
+        "featureB": "azimuthalPeakRatio",
+        "pearsonR": 0.881,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "rStdev",
+        "pearsonR": 0.934,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "gStdev",
+        "pearsonR": 0.95,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "bStdev",
+        "pearsonR": 0.961,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.856,
+        "redundant": true
+      },
+      {
+        "featureA": "bMean",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.878,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "gStdev",
+        "pearsonR": 0.986,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "bStdev",
+        "pearsonR": 0.952,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "luminanceEntropy",
+        "pearsonR": 0.94,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.945,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.931,
+        "redundant": true
+      },
+      {
+        "featureA": "rStdev",
+        "featureB": "residualKurtosis",
+        "pearsonR": -0.88,
+        "redundant": true
+      },
+      {
+        "featureA": "gStdev",
+        "featureB": "bStdev",
+        "pearsonR": 0.985,
+        "redundant": true
+      },
+      {
+        "featureA": "gStdev",
+        "featureB": "luminanceEntropy",
+        "pearsonR": 0.936,
+        "redundant": true
+      },
+      {
+        "featureA": "gStdev",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.946,
+        "redundant": true
+      },
+      {
+        "featureA": "gStdev",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.968,
+        "redundant": true
+      },
+      {
+        "featureA": "bStdev",
+        "featureB": "luminanceEntropy",
+        "pearsonR": 0.89,
+        "redundant": true
+      },
+      {
+        "featureA": "bStdev",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.926,
+        "redundant": true
+      },
+      {
+        "featureA": "bStdev",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.985,
+        "redundant": true
+      },
+      {
+        "featureA": "luminanceEntropy",
+        "featureB": "flatBlockRatio",
+        "pearsonR": -0.967,
+        "redundant": true
+      },
+      {
+        "featureA": "luminanceEntropy",
+        "featureB": "anomalyCount",
+        "pearsonR": -0.866,
+        "redundant": true
+      },
+      {
+        "featureA": "luminanceEntropy",
+        "featureB": "residualKurtosis",
+        "pearsonR": -0.865,
+        "redundant": true
+      },
+      {
+        "featureA": "laplacianVariance",
+        "featureB": "edgeDensity",
+        "pearsonR": 0.943,
+        "redundant": true
+      },
+      {
+        "featureA": "laplacianVariance",
+        "featureB": "quantizedColorCount",
+        "pearsonR": 0.923,
+        "redundant": true
+      },
+      {
+        "featureA": "laplacianVariance",
+        "featureB": "residualVariance",
+        "pearsonR": 0.988,
+        "redundant": true
+      },
+      {
+        "featureA": "edgeDensity",
+        "featureB": "quantizedColorCount",
+        "pearsonR": 0.961,
+        "redundant": true
+      },
+      {
+        "featureA": "edgeDensity",
+        "featureB": "residualVariance",
+        "pearsonR": 0.946,
+        "redundant": true
+      },
+      {
+        "featureA": "flatBlockRatio",
+        "featureB": "anomalyCount",
+        "pearsonR": 0.925,
+        "redundant": true
+      },
+      {
+        "featureA": "flatBlockRatio",
+        "featureB": "residualKurtosis",
+        "pearsonR": 0.888,
+        "redundant": true
+      },
+      {
+        "featureA": "quantizedColorCount",
+        "featureB": "residualVariance",
+        "pearsonR": 0.898,
+        "redundant": true
+      },
+      {
+        "featureA": "highFreqEnergyRatio",
+        "featureB": "spectralRollOff",
+        "pearsonR": 0.919,
+        "redundant": true
+      },
+      {
+        "featureA": "highFreqEnergyRatio",
+        "featureB": "azimuthalPeakRatio",
+        "pearsonR": -0.976,
+        "redundant": true
+      },
+      {
+        "featureA": "spectralRollOff",
+        "featureB": "azimuthalPeakRatio",
+        "pearsonR": -0.898,
+        "redundant": true
+      }
+    ],
+    "redundantPairCount": 41,
+    "warnings": [
+      "Only 2 distinct base AI/Human source image(s) evaluated (16 total rows including transforms). Single-feature AUC and Fisher separation on pseudo-replicated transforms cannot establish generalizable feature importance.",
+      "Only 10 binary samples available; feature separation metrics are exploratory only.",
+      "Detected 41 highly correlated feature pair(s) (|r| >= 0.85); aggregating them linearly risks double-counting."
+    ]
+  },
+  "sampleResults": [
+    {
+      "sampleId": "repo-ai-event-poster",
+      "baseSampleId": "repo-ai-event-poster",
+      "filename": "event_poster.png",
+      "groundTruthLabel": "ai",
+      "labelVerified": true,
+      "generationMethod": "generative_poster_composite",
+      "format": "PNG",
+      "transformation": "none",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "mixed_media",
+      "sha256": "16528276204cccc902613138e3a2b3525214c482fbefe0b5690027f3b749abde",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 454,
+      "features": {
+        "rMean": 38.75,
+        "gMean": 54.61,
+        "bMean": 80.44,
+        "rStdev": 67.61,
+        "gStdev": 62.62,
+        "bStdev": 67.26,
+        "luminanceEntropy": 6.9181,
+        "laplacianVariance": 5006.54,
+        "edgeDensity": 0.2135,
+        "axisAlignedEdgeRatio": 0.3206,
+        "flatBlockRatio": 0.151,
+        "quantizedColorCount": 1070,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.2449,
+        "spectralRollOff": 0.75,
+        "azimuthalPeakRatio": 5.95,
+        "residualVariance": 249.264,
+        "residualKurtosis": 24.936,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-ai-event-poster__jpeg_q75",
+      "baseSampleId": "repo-ai-event-poster",
+      "filename": "repo-ai-event-poster_jpeg_q75.jpeg",
+      "groundTruthLabel": "ai",
+      "labelVerified": true,
+      "generationMethod": "generative_poster_composite",
+      "format": "JPEG",
+      "transformation": "jpeg_q75",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "mixed_media",
+      "sha256": "16528276204cccc902613138e3a2b3525214c482fbefe0b5690027f3b749abde",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 98,
+      "features": {
+        "rMean": 39.05,
+        "gMean": 54.62,
+        "bMean": 80.44,
+        "rStdev": 67.03,
+        "gStdev": 62.3,
+        "bStdev": 66.57,
+        "luminanceEntropy": 6.9234,
+        "laplacianVariance": 4420.24,
+        "edgeDensity": 0.2131,
+        "axisAlignedEdgeRatio": 0.3185,
+        "flatBlockRatio": 0.151,
+        "quantizedColorCount": 1186,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.2475,
+        "spectralRollOff": 0.875,
+        "azimuthalPeakRatio": 5.958,
+        "residualVariance": 205.071,
+        "residualKurtosis": 24.784,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-ai-event-poster__jpeg_q50",
+      "baseSampleId": "repo-ai-event-poster",
+      "filename": "repo-ai-event-poster_jpeg_q50.jpeg",
+      "groundTruthLabel": "ai",
+      "labelVerified": true,
+      "generationMethod": "generative_poster_composite",
+      "format": "JPEG",
+      "transformation": "jpeg_q50",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "mixed_media",
+      "sha256": "16528276204cccc902613138e3a2b3525214c482fbefe0b5690027f3b749abde",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 81,
+      "features": {
+        "rMean": 39.28,
+        "gMean": 54.55,
+        "bMean": 80.45,
+        "rStdev": 66.82,
+        "gStdev": 62.29,
+        "bStdev": 66.3,
+        "luminanceEntropy": 6.906,
+        "laplacianVariance": 4388.65,
+        "edgeDensity": 0.2126,
+        "axisAlignedEdgeRatio": 0.3191,
+        "flatBlockRatio": 0.1493,
+        "quantizedColorCount": 1224,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.2472,
+        "spectralRollOff": 0.875,
+        "azimuthalPeakRatio": 5.962,
+        "residualVariance": 203.206,
+        "residualKurtosis": 24.816,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-ai-event-poster__resize_50pct",
+      "baseSampleId": "repo-ai-event-poster",
+      "filename": "repo-ai-event-poster_resize_50pct.png",
+      "groundTruthLabel": "ai",
+      "labelVerified": true,
+      "generationMethod": "generative_poster_composite",
+      "format": "PNG",
+      "transformation": "resize_50pct",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "mixed_media",
+      "sha256": "16528276204cccc902613138e3a2b3525214c482fbefe0b5690027f3b749abde",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 30,
+      "features": {
+        "rMean": 38.94,
+        "gMean": 54.69,
+        "bMean": 80.47,
+        "rStdev": 67.55,
+        "gStdev": 62.55,
+        "bStdev": 67.18,
+        "luminanceEntropy": 6.927,
+        "laplacianVariance": 4858.05,
+        "edgeDensity": 0.215,
+        "axisAlignedEdgeRatio": 0.3217,
+        "flatBlockRatio": 0.1493,
+        "quantizedColorCount": 1083,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.2432,
+        "spectralRollOff": 0.75,
+        "azimuthalPeakRatio": 5.929,
+        "residualVariance": 241.197,
+        "residualKurtosis": 24.931,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-ai-event-poster__crop_center",
+      "baseSampleId": "repo-ai-event-poster",
+      "filename": "repo-ai-event-poster_crop_center.png",
+      "groundTruthLabel": "ai",
+      "labelVerified": true,
+      "generationMethod": "generative_poster_composite",
+      "format": "PNG",
+      "transformation": "crop_center",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "photograph",
+      "sha256": "16528276204cccc902613138e3a2b3525214c482fbefe0b5690027f3b749abde",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 40,
+      "features": {
+        "rMean": 66.26,
+        "gMean": 81.35,
+        "bMean": 110.1,
+        "rStdev": 84.74,
+        "gStdev": 74.47,
+        "bStdev": 73.3,
+        "luminanceEntropy": 7.5526,
+        "laplacianVariance": 3405.2,
+        "edgeDensity": 0.1853,
+        "axisAlignedEdgeRatio": 0.3553,
+        "flatBlockRatio": 0.0955,
+        "quantizedColorCount": 1085,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.2068,
+        "spectralRollOff": 0.75,
+        "azimuthalPeakRatio": 6.463,
+        "residualVariance": 141.4,
+        "residualKurtosis": 25.018,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-human-real-portrait",
+      "baseSampleId": "repo-human-real-portrait",
+      "filename": "real_portrait.jpg",
+      "groundTruthLabel": "human",
+      "labelVerified": true,
+      "generationMethod": "camera_photograph_exif_stripped",
+      "format": "JPEG",
+      "transformation": "none",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "photograph",
+      "sha256": "bbec2ec6eac51c6008ab48238020904a13840854133b114fa67ba0bf2f74b257",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 89,
+      "features": {
+        "rMean": 86.17,
+        "gMean": 84.92,
+        "bMean": 76.53,
+        "rStdev": 73.71,
+        "gStdev": 68.16,
+        "bStdev": 66.4,
+        "luminanceEntropy": 7.5706,
+        "laplacianVariance": 183.7,
+        "edgeDensity": 0.0739,
+        "axisAlignedEdgeRatio": 0.2736,
+        "flatBlockRatio": 0.0744,
+        "quantizedColorCount": 377,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.0897,
+        "spectralRollOff": 0.5,
+        "azimuthalPeakRatio": 6.734,
+        "residualVariance": 7.998,
+        "residualKurtosis": 14.964,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-human-real-portrait__jpeg_q75",
+      "baseSampleId": "repo-human-real-portrait",
+      "filename": "repo-human-real-portrait_jpeg_q75.jpeg",
+      "groundTruthLabel": "human",
+      "labelVerified": true,
+      "generationMethod": "camera_photograph_exif_stripped",
+      "format": "JPEG",
+      "transformation": "jpeg_q75",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "photograph",
+      "sha256": "bbec2ec6eac51c6008ab48238020904a13840854133b114fa67ba0bf2f74b257",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 60,
+      "features": {
+        "rMean": 86.27,
+        "gMean": 84.88,
+        "bMean": 76.6,
+        "rStdev": 73.63,
+        "gStdev": 68.21,
+        "bStdev": 66.48,
+        "luminanceEntropy": 7.5714,
+        "laplacianVariance": 221.27,
+        "edgeDensity": 0.0739,
+        "axisAlignedEdgeRatio": 0.2777,
+        "flatBlockRatio": 0.0432,
+        "quantizedColorCount": 400,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.0897,
+        "spectralRollOff": 0.5,
+        "azimuthalPeakRatio": 6.732,
+        "residualVariance": 12.466,
+        "residualKurtosis": 7.24,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-human-real-portrait__jpeg_q50",
+      "baseSampleId": "repo-human-real-portrait",
+      "filename": "repo-human-real-portrait_jpeg_q50.jpeg",
+      "groundTruthLabel": "human",
+      "labelVerified": true,
+      "generationMethod": "camera_photograph_exif_stripped",
+      "format": "JPEG",
+      "transformation": "jpeg_q50",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "photograph",
+      "sha256": "bbec2ec6eac51c6008ab48238020904a13840854133b114fa67ba0bf2f74b257",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 43,
+      "features": {
+        "rMean": 86.48,
+        "gMean": 84.79,
+        "bMean": 76.63,
+        "rStdev": 73.57,
+        "gStdev": 68.22,
+        "bStdev": 66.5,
+        "luminanceEntropy": 7.5721,
+        "laplacianVariance": 192.67,
+        "edgeDensity": 0.0742,
+        "axisAlignedEdgeRatio": 0.2758,
+        "flatBlockRatio": 0.0595,
+        "quantizedColorCount": 417,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.09,
+        "spectralRollOff": 0.5,
+        "azimuthalPeakRatio": 6.734,
+        "residualVariance": 7.738,
+        "residualKurtosis": 18.67,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-human-real-portrait__resize_50pct",
+      "baseSampleId": "repo-human-real-portrait",
+      "filename": "repo-human-real-portrait_resize_50pct.png",
+      "groundTruthLabel": "human",
+      "labelVerified": true,
+      "generationMethod": "camera_photograph_exif_stripped",
+      "format": "PNG",
+      "transformation": "resize_50pct",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "photograph",
+      "sha256": "bbec2ec6eac51c6008ab48238020904a13840854133b114fa67ba0bf2f74b257",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 25,
+      "features": {
+        "rMean": 86.21,
+        "gMean": 84.93,
+        "bMean": 76.55,
+        "rStdev": 73.66,
+        "gStdev": 68.12,
+        "bStdev": 66.37,
+        "luminanceEntropy": 7.571,
+        "laplacianVariance": 174.39,
+        "edgeDensity": 0.0743,
+        "axisAlignedEdgeRatio": 0.2744,
+        "flatBlockRatio": 0.0744,
+        "quantizedColorCount": 380,
+        "anomalyCount": 0,
+        "highFreqEnergyRatio": 0.0887,
+        "spectralRollOff": 0.5,
+        "azimuthalPeakRatio": 6.738,
+        "residualVariance": 6.838,
+        "residualKurtosis": 15.286,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-human-real-portrait__crop_center",
+      "baseSampleId": "repo-human-real-portrait",
+      "filename": "repo-human-real-portrait_crop_center.png",
+      "groundTruthLabel": "human",
+      "labelVerified": true,
+      "generationMethod": "camera_photograph_exif_stripped",
+      "format": "PNG",
+      "transformation": "crop_center",
+      "split": "dev",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "photograph",
+      "sha256": "bbec2ec6eac51c6008ab48238020904a13840854133b114fa67ba0bf2f74b257",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 29,
+      "features": {
+        "rMean": 89.23,
+        "gMean": 72.79,
+        "bMean": 56.76,
+        "rStdev": 66.54,
+        "gStdev": 53.07,
+        "bStdev": 47.26,
+        "luminanceEntropy": 7.468,
+        "laplacianVariance": 182.09,
+        "edgeDensity": 0.0342,
+        "axisAlignedEdgeRatio": 0.3484,
+        "flatBlockRatio": 0.0015,
+        "quantizedColorCount": 406,
+        "anomalyCount": 1,
+        "highFreqEnergyRatio": 0.035,
+        "spectralRollOff": 0.25,
+        "azimuthalPeakRatio": 7.341,
+        "residualVariance": 7.96,
+        "residualKurtosis": 7.942,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-edited-leetcode-cert",
+      "baseSampleId": "repo-edited-leetcode-cert",
+      "filename": "leetcode_cert.png",
+      "groundTruthLabel": "edited",
+      "labelVerified": true,
+      "generationMethod": "digital_certificate_composite",
+      "format": "PNG",
+      "transformation": "none",
+      "split": "validation",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "vector_graphic",
+      "sha256": "74c5bba3e6d5402da2a788d26795237aa81209f7d8a28db76fd96e9285a332a6",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 85,
+      "features": {
+        "rMean": 44.51,
+        "gMean": 38.72,
+        "bMean": 36.94,
+        "rStdev": 37.69,
+        "gStdev": 31.04,
+        "bStdev": 27.7,
+        "luminanceEntropy": 5.7573,
+        "laplacianVariance": 1338.04,
+        "edgeDensity": 0.0554,
+        "axisAlignedEdgeRatio": 0.3068,
+        "flatBlockRatio": 0.7587,
+        "quantizedColorCount": 294,
+        "anomalyCount": null,
+        "highFreqEnergyRatio": 0.2732,
+        "spectralRollOff": 0.75,
+        "azimuthalPeakRatio": 5.738,
+        "residualVariance": 45.996,
+        "residualKurtosis": 55.295,
+        "hasExif": 1
+      }
+    },
+    {
+      "sampleId": "repo-edited-leetcode-cert__jpeg_q75",
+      "baseSampleId": "repo-edited-leetcode-cert",
+      "filename": "repo-edited-leetcode-cert_jpeg_q75.jpeg",
+      "groundTruthLabel": "edited",
+      "labelVerified": true,
+      "generationMethod": "digital_certificate_composite",
+      "format": "JPEG",
+      "transformation": "jpeg_q75",
+      "split": "validation",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "mixed_media",
+      "sha256": "74c5bba3e6d5402da2a788d26795237aa81209f7d8a28db76fd96e9285a332a6",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 50,
+      "features": {
+        "rMean": 44.66,
+        "gMean": 38.73,
+        "bMean": 36.88,
+        "rStdev": 37.55,
+        "gStdev": 30.85,
+        "bStdev": 27.69,
+        "luminanceEntropy": 5.7595,
+        "laplacianVariance": 1215.49,
+        "edgeDensity": 0.0553,
+        "axisAlignedEdgeRatio": 0.3056,
+        "flatBlockRatio": 0.7604,
+        "quantizedColorCount": 460,
+        "anomalyCount": 3,
+        "highFreqEnergyRatio": 0.2703,
+        "spectralRollOff": 0.75,
+        "azimuthalPeakRatio": 5.753,
+        "residualVariance": 38.629,
+        "residualKurtosis": 57.347,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-edited-leetcode-cert__jpeg_q50",
+      "baseSampleId": "repo-edited-leetcode-cert",
+      "filename": "repo-edited-leetcode-cert_jpeg_q50.jpeg",
+      "groundTruthLabel": "edited",
+      "labelVerified": true,
+      "generationMethod": "digital_certificate_composite",
+      "format": "JPEG",
+      "transformation": "jpeg_q50",
+      "split": "validation",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "mixed_media",
+      "sha256": "74c5bba3e6d5402da2a788d26795237aa81209f7d8a28db76fd96e9285a332a6",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 42,
+      "features": {
+        "rMean": 44.76,
+        "gMean": 38.73,
+        "bMean": 38.18,
+        "rStdev": 37.48,
+        "gStdev": 30.87,
+        "bStdev": 27.4,
+        "luminanceEntropy": 5.2244,
+        "laplacianVariance": 1218.32,
+        "edgeDensity": 0.0552,
+        "axisAlignedEdgeRatio": 0.3048,
+        "flatBlockRatio": 0.7552,
+        "quantizedColorCount": 521,
+        "anomalyCount": 3,
+        "highFreqEnergyRatio": 0.2702,
+        "spectralRollOff": 0.75,
+        "azimuthalPeakRatio": 5.744,
+        "residualVariance": 38.676,
+        "residualKurtosis": 57.538,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-edited-leetcode-cert__resize_50pct",
+      "baseSampleId": "repo-edited-leetcode-cert",
+      "filename": "repo-edited-leetcode-cert_resize_50pct.png",
+      "groundTruthLabel": "edited",
+      "labelVerified": true,
+      "generationMethod": "digital_certificate_composite",
+      "format": "PNG",
+      "transformation": "resize_50pct",
+      "split": "validation",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "vector_graphic",
+      "sha256": "74c5bba3e6d5402da2a788d26795237aa81209f7d8a28db76fd96e9285a332a6",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 45,
+      "features": {
+        "rMean": 44.51,
+        "gMean": 38.75,
+        "bMean": 36.97,
+        "rStdev": 37.53,
+        "gStdev": 31.05,
+        "bStdev": 27.69,
+        "luminanceEntropy": 5.7596,
+        "laplacianVariance": 1338.43,
+        "edgeDensity": 0.0553,
+        "axisAlignedEdgeRatio": 0.3052,
+        "flatBlockRatio": 0.7587,
+        "quantizedColorCount": 301,
+        "anomalyCount": null,
+        "highFreqEnergyRatio": 0.2737,
+        "spectralRollOff": 0.75,
+        "azimuthalPeakRatio": 5.735,
+        "residualVariance": 45.86,
+        "residualKurtosis": 53.621,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-edited-leetcode-cert__crop_center",
+      "baseSampleId": "repo-edited-leetcode-cert",
+      "filename": "repo-edited-leetcode-cert_crop_center.png",
+      "groundTruthLabel": "edited",
+      "labelVerified": true,
+      "generationMethod": "digital_certificate_composite",
+      "format": "PNG",
+      "transformation": "crop_center",
+      "split": "validation",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "vector_graphic",
+      "sha256": "74c5bba3e6d5402da2a788d26795237aa81209f7d8a28db76fd96e9285a332a6",
+      "sha256Matched": true,
+      "failedDecode": false,
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 36,
+      "features": {
+        "rMean": 53.78,
+        "gMean": 44.85,
+        "bMean": 42.05,
+        "rStdev": 52.36,
+        "gStdev": 40.11,
+        "bStdev": 34,
+        "luminanceEntropy": 5.665,
+        "laplacianVariance": 1374.16,
+        "edgeDensity": 0.0794,
+        "axisAlignedEdgeRatio": 0.327,
+        "flatBlockRatio": 0.6944,
+        "quantizedColorCount": 283,
+        "anomalyCount": null,
+        "highFreqEnergyRatio": 0.282,
+        "spectralRollOff": 0.75,
+        "azimuthalPeakRatio": 5.774,
+        "residualVariance": 95.526,
+        "residualKurtosis": 23.243,
+        "hasExif": 0
+      }
+    },
+    {
+      "sampleId": "repo-corrupt-camera-photo",
+      "baseSampleId": "repo-corrupt-camera-photo",
+      "filename": "camera_photo.png",
+      "groundTruthLabel": "unknown",
+      "labelVerified": false,
+      "generationMethod": "malformed_binary_test_payload",
+      "format": "PNG",
+      "transformation": "none",
+      "split": "validation",
+      "predictedVerdict": "inconclusive",
+      "aiLikelihood": 50,
+      "confidence": "low",
+      "detectedModality": "unknown",
+      "sha256": "7ee70fbd894faa8dd77f2be979a6dd11ba06d169be0440189a208dd1b5ceeb64",
+      "sha256Matched": true,
+      "failedDecode": true,
+      "failureReason": "The uploaded image could not be decoded. Please upload a valid image file.",
+      "computeBackend": "cpu-ts-v1",
+      "durationMs": 2,
+      "features": {
+        "rMean": null,
+        "gMean": null,
+        "bMean": null,
+        "rStdev": null,
+        "gStdev": null,
+        "bStdev": null,
+        "luminanceEntropy": null,
+        "laplacianVariance": null,
+        "edgeDensity": null,
+        "axisAlignedEdgeRatio": null,
+        "flatBlockRatio": null,
+        "quantizedColorCount": null,
+        "anomalyCount": null,
+        "highFreqEnergyRatio": null,
+        "spectralRollOff": null,
+        "azimuthalPeakRatio": null,
+        "residualVariance": null,
+        "residualKurtosis": null,
+        "hasExif": null
+      }
+    }
+  ]
+}
