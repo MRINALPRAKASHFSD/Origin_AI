@@ -43,6 +43,12 @@ export function SiteHeader() {
           <Button asChild variant="ghost" size="sm">
             <Link to="/history">History</Link>
           </Button>
+          <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
+            <Link to="/evaluation">
+              Research
+              <span className="text-xs text-muted-foreground">experimental</span>
+            </Link>
+          </Button>
           {email ? (
             <Button variant="outline" size="sm" onClick={signOut}>
               Sign out
