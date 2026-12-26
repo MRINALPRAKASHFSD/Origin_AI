@@ -18,13 +18,17 @@ This document records the ownership, usage scope, and licensing status of visual
 
 ## 2. Original Project Graphics & UI Screenshots
 
-| Asset                            | Path                                                                      | Origin & Creation Method                                                                       | License     |
-| -------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------- |
-| Origin AI Logo SVG               | [`docs/assets/origin-ai-logo.svg`](assets/origin-ai-logo.svg)             | Original vector graphic created for Origin AI documentation                                    | MIT License |
-| Landing Page Screenshot          | [`docs/assets/home-landing.png`](assets/home-landing.png)                 | Original screenshot captured from the live local Origin AI application (`/`)                   | MIT License |
-| Image Workspace Screenshot       | [`docs/assets/image-analyze.png`](assets/image-analyze.png)               | Original screenshot captured from the live local Origin AI application (`/analyze?mode=image`) | MIT License |
-| Image Forensic Report Screenshot | [`docs/assets/image-scan-report.png`](assets/image-scan-report.png)       | Original screenshot captured from a live local Origin AI scan report (`/scans/$id`)            | MIT License |
-| Evaluation Dashboard Screenshot  | [`docs/assets/evaluation-dashboard.png`](assets/evaluation-dashboard.png) | Original screenshot captured from the internal `/evaluation` benchmark route                   | MIT License |
+| Asset                            | Path                                                                               | Origin & Creation Method                                                                       | License     |
+| -------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------- |
+| Official Origin AI Logo Lockup   | [`public/brand/origin-ai-logo.png`](../public/brand/origin-ai-logo.png)            | Official project owner brand lockup (`Origin AI`, 2172x724)                                    | MIT License |
+| Origin AI Dark & Light Lockups   | `public/brand/origin-ai-logo-dark.png`, `public/brand/origin-ai-logo-light.png`    | Alpha-isolated lockup derivatives for dark and light surfaces                                  | MIT License |
+| Origin AI Icons & Favicons       | `public/brand/origin-ai-icon.png`, `public/favicon.ico`, `public/brand/*-chrome-*` | Cropped geometric Origin AI mark variants and app manifest icons                               | MIT License |
+| Social Preview Banner (OG Image) | [`public/brand/og-image.png`](../public/brand/og-image.png)                        | 1200x630 Open Graph / Twitter preview banner derived from official lockup                      | MIT License |
+| Legacy Grid Banner SVG           | [`docs/assets/origin-ai-logo.svg`](assets/origin-ai-logo.svg)                      | Initial vector diagram banner retained in archive                                              | MIT License |
+| Landing Page Screenshot          | [`docs/assets/home-landing.png`](assets/home-landing.png)                          | Original screenshot captured from the live local Origin AI application (`/`)                   | MIT License |
+| Image Workspace Screenshot       | [`docs/assets/image-analyze.png`](assets/image-analyze.png)                        | Original screenshot captured from the live local Origin AI application (`/analyze?mode=image`) | MIT License |
+| Image Forensic Report Screenshot | [`docs/assets/image-scan-report.png`](assets/image-scan-report.png)                | Original screenshot captured from a live local Origin AI scan report (`/scans/$id`)            | MIT License |
+| Evaluation Dashboard Screenshot  | [`docs/assets/evaluation-dashboard.png`](assets/evaluation-dashboard.png)          | Original screenshot captured from the internal `/evaluation` benchmark route                   | MIT License |
 
 > Embedded third-party organization trademarks or UI mockups from external products are intentionally excluded from `docs/assets/`.
 

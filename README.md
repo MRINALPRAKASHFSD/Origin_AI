@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/origin-ai-logo.svg" alt="Origin AI logo featuring dark forensic grid and lime beacon mark" width="680" />
+![Origin AI Logo](public/brand/origin-ai-logo.png)
 
 # ORIGIN AI
 
@@ -322,7 +322,11 @@ Origin_AI/
 │   └── security.md                 # Threat mitigation and isolation controls
 ├── drizzle/
 │   └── migrations/                 # PostgreSQL schema, quota RPC, and asset retention SQL
-├── public/                         # Favicon and robots.txt
+├── public/
+│   ├── brand/                      # Official Origin AI logos, dark/light variants, icon, and OG banner
+│   ├── favicon.ico                 # Multi-resolution browser favicon
+│   ├── site.webmanifest            # Web app manifest metadata
+│   └── robots.txt
 ├── scripts/
 │   ├── build_git_history.py        # Repository setup automation utility
 │   └── run-forensic-benchmark.ts   # Reproducible offline benchmark CLI
@@ -503,7 +507,7 @@ Non-beginner Wave 1 blockers (`#17` Drizzle `0004` migration sync, `#18` `analys
 ## License and Legal Clarity
 
 - **Source Code & Documentation**: Licensed under the **[MIT License](LICENSE)** (`Copyright (c) 2026 MRINAL PRAKASH`).
-- **Original Graphics & App Screenshots**: `docs/assets/origin-ai-logo.svg` and the local UI screenshots in `docs/assets/` are original project assets distributed with the repository under MIT terms.
+- **Original Graphics & App Screenshots**: The official Origin AI logos (`public/brand/*`, `public/favicon.ico`) and the local UI screenshots in `docs/assets/` are original project assets distributed with the repository under MIT terms.
 - **Third-Party Assets, Fixtures & External Models**: The MIT code license does **not** grant commercial or redistribution rights over third-party trademarks, external test images in `test/fixtures/images/`, external benchmark datasets, or upstream AI model weights. Full provenance and restrictions are tracked in **[`docs/ASSET_ATTRIBUTION.md`](docs/ASSET_ATTRIBUTION.md)**.
 
 ---
