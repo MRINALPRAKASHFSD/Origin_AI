@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { BRAND } from "@/lib/brand";
+import { OriginLogo } from "@/components/OriginLogo";
 
 export function SiteHeader() {
   const [email, setEmail] = useState<string | null>(null);
@@ -28,13 +28,10 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
-        <Link to="/" className="flex items-center gap-2">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-primary" />
-          <span className="font-mono text-xs tracking-[0.25em]">{BRAND.name}</span>
-        </Link>
-        <nav className="flex items-center gap-1 text-sm">
+    <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+        <OriginLogo variant="lockup" size="sm" to="/" eager />
+        <nav aria-label="Primary navigation" className="flex items-center gap-1 text-sm">
           <Button asChild variant="ghost" size="sm">
             <Link to="/analyze" search={{ mode: "text" }}>
               Analyze
