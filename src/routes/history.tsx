@@ -6,6 +6,7 @@ import { listScans } from "@/lib/scans.functions";
 import { getGuestToken } from "@/lib/guest";
 import { VERDICT_LABEL } from "@/lib/analysis";
 import { IMAGE_VERDICT_LABELS } from "@/lib/image-analysis";
+import { OriginLogo } from "@/components/OriginLogo";
 import { BRAND } from "@/lib/brand";
 
 // Keep existing text labels for shared legacy verdicts; history metadata has no modality.
@@ -40,7 +41,10 @@ function HistoryPage() {
     <main className="mx-auto max-w-5xl px-6 py-14">
       <div className="flex items-end justify-between">
         <div>
-          <p className="label-mono">Archive</p>
+          <p className="label-mono flex items-center gap-2">
+            <OriginLogo variant="icon" size="xs" to={false} />
+            <span>Archive</span>
+          </p>
           <h1 className="mt-3 font-display text-5xl">Case files</h1>
         </div>
         <Button asChild>
@@ -60,7 +64,12 @@ function HistoryPage() {
         </p>
       )}
       <div className="mt-8 divide-y divide-border rounded-lg border border-border">
-        {isLoading && <p className="p-6 text-sm text-muted-foreground">Loading…</p>}
+        {isLoading && (
+          <div className="flex items-center gap-2.5 p-6 text-sm text-muted-foreground">
+            <OriginLogo variant="icon" size="xs" to={false} />
+            <span>Loading case files…</span>
+          </div>
+        )}
         {error && <p className="p-6 text-sm text-destructive">Could not load history.</p>}
         {data?.rows.length === 0 && (
           <p className="p-6 text-sm text-muted-foreground">No scans yet.</p>

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { OriginLogo } from "@/components/OriginLogo";
 import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/auth")({
@@ -75,8 +76,9 @@ function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center bg-forensic-grid px-6">
+    <main className="flex min-h-[calc(100vh-3.5rem)] items-center justify-center bg-forensic-grid px-6 py-10">
       <div className="w-full max-w-sm rounded-lg border border-border bg-card p-8">
+        <OriginLogo variant="lockup" size="md" to="/" eager className="mb-6" />
         <p className="label-mono">Access</p>
         <h1 className="mt-3 font-display text-4xl">
           {mode === "in" ? "Welcome back" : "Open a case file"}

@@ -4,6 +4,7 @@ import { AlertTriangle, Cpu, FlaskConical } from "lucide-react";
 import benchmarkSnapshot from "@/lib/benchmark-snapshot.json";
 import type { ExperimentRunArtifact } from "@/lib/forensic-experiment";
 import { BRAND } from "@/lib/brand";
+import { OriginLogo } from "@/components/OriginLogo";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -62,9 +63,12 @@ export function EvaluationDashboardPage() {
       {/* Header */}
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-border pb-6">
         <div className="space-y-1.5">
-          <h1 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-foreground">
-            Forensic Research Evaluation
-          </h1>
+          <div className="flex items-center gap-2.5">
+            <OriginLogo variant="icon" size="sm" to={false} eager />
+            <h1 className="font-display text-3xl sm:text-4xl font-normal tracking-tight text-foreground">
+              Forensic Research Evaluation
+            </h1>
+          </div>
           <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
             Reproducible benchmark audit for Origin AI pixel, spectral (2D-FFT), SRM noise residual,
             feature correlation, and probability calibration readiness.
