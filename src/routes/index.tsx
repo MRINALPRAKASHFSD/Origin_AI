@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { OriginLogo } from "@/components/OriginLogo";
 import { BRAND } from "@/lib/brand";
 
 export const Route = createFileRoute("/")({
@@ -44,8 +45,9 @@ function Index() {
   return (
     <main>
       <section className="relative overflow-hidden border-b border-border bg-forensic-grid">
-        <div className="mx-auto max-w-6xl px-6 pb-24 pt-24 md:pt-32">
-          <p className="label-mono">Case file · Text forensics</p>
+        <div className="mx-auto max-w-6xl px-6 pb-24 pt-20 md:pt-28">
+          <OriginLogo variant="lockup" size="lg" to={false} eager className="mb-8" />
+          <p className="label-mono">Case file · Forensic verification</p>
           <h1 className="mt-6 max-w-4xl font-display text-6xl leading-[0.95] md:text-8xl">
             Where did this <em className="text-primary">text</em> come from?
           </h1>
@@ -109,13 +111,6 @@ function Index() {
           </div>
         </div>
       </section>
-
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl justify-between px-6 py-8 label-mono">
-          <span>{BRAND.name}</span>
-          <span>Images, video & documents — coming next</span>
-        </div>
-      </footer>
     </main>
   );
 }

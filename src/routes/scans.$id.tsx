@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ImageSecurityVerificationSection } from "@/components/ImageSecurityVerificationSection";
+import { OriginLogo } from "@/components/OriginLogo";
 import { cn } from "@/lib/utils";
 import { type AnalysisResult, type Assessment, type Direction } from "@/lib/analysis";
 import type { ImageAnalysisResult } from "@/lib/image-analysis";
@@ -95,7 +96,8 @@ function ReportPage() {
   if (isLoading)
     return (
       <main className="mx-auto max-w-6xl px-6 py-14 text-muted-foreground flex items-center gap-3">
-        <Clock className="h-5 w-5 animate-spin" />
+        <OriginLogo variant="icon" size="sm" to={false} />
+        <Clock className="h-4 w-4 animate-spin" />
         <span>Loading production verification report…</span>
       </main>
     );
@@ -251,6 +253,7 @@ function ImageReportView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-2">
+            <OriginLogo variant="icon" size="xs" to={false} />
             <Badge variant="outline" className="font-mono text-xs border-primary/40 text-primary">
               PRODUCTION IMAGE VERIFICATION REPORT
             </Badge>
@@ -1530,6 +1533,7 @@ function TextReportView({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-6">
         <div>
           <div className="flex items-center gap-2">
+            <OriginLogo variant="icon" size="xs" to={false} />
             <Badge variant="outline" className="font-mono text-xs border-primary/40 text-primary">
               PRODUCTION VERIFICATION REPORT
             </Badge>

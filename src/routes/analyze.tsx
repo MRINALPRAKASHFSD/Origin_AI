@@ -17,6 +17,7 @@ import {
   ALLOWED_IMAGE_MIME_TYPES,
 } from "@/lib/image-analysis";
 import { getGuestToken } from "@/lib/guest";
+import { OriginLogo } from "@/components/OriginLogo";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import {
@@ -79,7 +80,10 @@ function AnalyzePage() {
   const { mode } = Route.useSearch();
   return (
     <main className="mx-auto max-w-4xl px-6 py-14">
-      <p className="label-mono">New investigation · {mode}</p>
+      <p className="label-mono flex items-center gap-2">
+        <OriginLogo variant="icon" size="xs" to={false} eager />
+        <span>New investigation · {mode}</span>
+      </p>
       <h1 className="mt-3 font-display text-5xl">Analyze content</h1>
       <div
         role="tablist"
@@ -402,8 +406,9 @@ function ImageMode() {
 
             {/* Action Bar */}
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-border pt-4">
-              <span className="text-xs text-muted-foreground">
-                {busy ? progressStatus : "Ready for forensic examination"}
+              <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                {busy && <OriginLogo variant="icon" size="xs" to={false} />}
+                <span>{busy ? progressStatus : "Ready for forensic examination"}</span>
               </span>
               <Button onClick={submit} disabled={busy} className="w-full sm:w-auto">
                 {busy ? (
